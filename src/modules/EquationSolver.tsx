@@ -474,3 +474,121 @@ export function EquationSolver({
                     ? 'Exact Symbolic / Rational Solution'
                     : solution.kind === 'numerical'
                     ? 'Numerical Approximation'
+                    : 'Special Solution Case'}
+                </div>
+                <h3 className="mt-1 font-display text-lg font-bold text-slate-950">
+                  {solution.summary}
+                </h3>
+                <div className="mt-2 overflow-x-auto text-sm text-indigo-950">
+                  <MathLatex math={solution.latexResult} />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={collectionId}
+                  onChange={(e) => setCollectionId(e.target.value)}
+                  className="rounded-md border border-violet-200 bg-white px-2 py-1.5 text-xs"
+                >
+                  <option value="">No collection</option>
+                  {collections.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void handleSave()}
+                  className="inline-flex items-center gap-1 rounded-md bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-800 cursor-pointer"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  <span>Save</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportCalculationsAsText([
+                      {
+                        id: 'tmp',
+                        userId: '',
+                        module: 'equations',
+                        title: `Equation (${mode})`,
+                        expression: buildExpressionLabel(),
+                        result: solution.summary,
+                        isExact: solution.kind === 'exact',
+                        steps: solution.steps.map((s) => `${s.title}: ${s.explanation}`),
+                        createdAt: new Date().toISOString(),
+                      },
+                    ])
+                  }
+                  className="rounded-md border border-violet-200 p-1.5 text-slate-600 hover:bg-violet-50 cursor-pointer"
+                  title="Export TXT"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportCalculationsAsPDF([
+                      {
+                        id: 'tmp',
+                        userId: '',
+                        module: 'equations',
+                        title: `Equation (${mode})`,
+                        expression: buildExpressionLabel(),
+                        result: solution.summary,
+                        isExact: solution.kind === 'exact',
+                        steps: solution.steps.map((s) => `${s.title}: ${s.explanation}`),
+                        createdAt: new Date().toISOString(),
+                      },
+                    ])
+                  }
+                  className="rounded-md border border-violet-200 p-1.5 text-slate-600 hover:bg-violet-50 cursor-pointer"
+                  title="Export PDF"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {saveNotice && (
+              <div className="rounded-md bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
+                {saveNotice}
+              </div>
+            )}
+
+            {/* Step-by-Step Explanations */}
+            {solution.steps.length > 0 && (
+              <div className="space-y-3">
+                <h4 className="font-display text-sm font-semibold text-slate-900">
+                  Step-by-Step Derivation
+                </h4>
+                <div className="divide-y divide-violet-100 rounded-lg border border-violet-100 bg-violet-50/30">
+                  {solution.steps.map((step, i) => (
+                    <div key={i} className="p-3.5">
+                      <div className="text-xs font-semibold text-violet-800">
+                        {i + 1}. {step.title}
+                      </div>
+                      <div className="mt-1.5 overflow-x-auto text-sm text-slate-950">
+                        <MathLatex math={step.latex} />
+                      </div>
+                      <p className="mt-1 text-xs text-slate-600">{step.explanation}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Root Plot */}
+            {plotConfig && plotConfig.length > 0 && (
+              <div className="h-[280px] w-full border-t border-violet-100 pt-4">
+                <PlotlyChart data={plotConfig} layout={plotLayout} className="h-full w-full" />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
