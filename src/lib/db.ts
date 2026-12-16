@@ -506,3 +506,130 @@ export const dbService = {
     if (Array.isArray(bundle.calculations)) {
       for (const c of bundle.calculations) {
         if (c && typeof c.expression === 'string' && typeof c.result === 'string') {
+          const mod: WorkspaceModuleId = validModules.includes(c.module)
+            ? c.module
+            : 'scientific';
+          await this.saveCalculation({
+            ...c,
+            module: mod,
+            title: typeof c.title === 'string' && c.title ? c.title : 'Imported Calculation',
+            isExact: Boolean(c.isExact),
+            id: `calc_${crypto.randomUUID()}`,
+            userId,
+            collectionId: resolveCollectionId(c.collectionId),
+            createdAt: typeof c.createdAt === 'string' ? c.createdAt : now,
+          });
+          calculationsAdded++;
+        }
+      }
+    }
+
+    let graphsAdded = 0;
+    if (Array.isArray(bundle.graphs)) {
+      for (const g of bundle.graphs) {
+        if (g && Array.isArray(g.equations) && g.equations.length > 0) {
+          const xRange: [number, number] =
+            Array.isArray(g.xRange) &&
+            g.xRange.length === 2 &&
+            Number.isFinite(g.xRange[0]) &&
+            Number.isFinite(g.xRange[1])
+              ? [g.xRange[0], g.xRange[1]]
+              : [-8, 8];
+          const yRange: [number, number] =
+            Array.isArray(g.yRange) &&
+            g.yRange.length === 2 &&
+            Number.isFinite(g.yRange[0]) &&
+            Number.isFinite(g.yRange[1])
+              ? [g.yRange[0], g.yRange[1]]
+              : [-5, 5];
+          await this.saveGraph({
+            ...g,
+            title: typeof g.title === 'string' && g.title ? g.title : 'Imported Graph',
+            parameters: Array.isArray(g.parameters) ? g.parameters : [],
+            xRange,
+            yRange,
+            id: `graph_${crypto.randomUUID()}`,
+            userId,
+            collectionId: resolveCollectionId(g.collectionId),
+            createdAt: typeof g.createdAt === 'string' ? g.createdAt : now,
+            updatedAt: now,
+          });
+          graphsAdded++;
+        }
+      }
+    }
+
+    let notesAdded = 0;
+    if (Array.isArray(bundle.notes)) {
+      for (const n of bundle.notes) {
+        if (n && typeof n.title === 'string' && typeof n.content === 'string') {
+          await this.saveNote({
+            ...n,
+            id: `note_${crypto.randomUUID()}`,
+            userId,
+            collectionId: resolveCollectionId(n.collectionId),
+            createdAt: typeof n.createdAt === 'string' ? n.createdAt : now,
+            updatedAt: now,
+          });
+          notesAdded++;
+        }
+      }
+    }
+
+    let progressRestored = false;
+    if (bundle.learningProgress && typeof bundle.learningProgress === 'object') {
+      const lp = bundle.learningProgress;
+      const incomingCompleted = Array.isArray(lp.completedTopicIds) ? lp.completedTopicIds : [];
+      const incomingSolved = Array.isArray(lp.solvedProblemIds) ? lp.solvedProblemIds : [];
+      const incomingQuizzes = Array.isArray(lp.quizAttempts) ? lp.quizAttempts : [];
+
+      if (mode === 'replace') {
+        await this.saveLearningProgress({
+          userId,
+          completedTopicIds: incomingCompleted,
+          solvedProblemIds: incomingSolved,
+          quizAttempts: incomingQuizzes,
+          updatedAt: now,
+        });
+      } else {
+        const existing = await this.getLearningProgress(userId);
+        await this.saveLearningProgress({
+          userId,
+          completedTopicIds: Array.from(
+            new Set([...existing.completedTopicIds, ...incomingCompleted])
+          ),
+          solvedProblemIds: Array.from(
+            new Set([...existing.solvedProblemIds, ...incomingSolved])
+          ),
+          quizAttempts: [...existing.quizAttempts, ...incomingQuizzes],
+          updatedAt: now,
+        });
+      }
+      progressRestored = true;
+    }
+
+    let preferencesRestored = false;
+    let updatedPreferences: UserPreferences | undefined;
+    if (bundle.preferences && typeof bundle.preferences === 'object') {
+      const user = await this.getUserById(userId);
+      if (user) {
+        updatedPreferences = {
+          ...user.preferences,
+          ...bundle.preferences,
+        };
+        await this.saveUser({ ...user, preferences: updatedPreferences });
+        preferencesRestored = true;
+      }
+    }
+
+    return {
+      collectionsAdded,
+      calculationsAdded,
+      graphsAdded,
+      notesAdded,
+      progressRestored,
+      preferencesRestored,
+      updatedPreferences,
+    };
+  },
+};
