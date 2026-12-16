@@ -333,3 +333,115 @@ export function CalculusLab({ initialExpr, collections, onSaveCalculation }: Cal
                 </button>
                 <button
                   type="button"
+                  onClick={() => {
+                    setLimitExpr('(x^2 - 4) / (x - 2)');
+                    setLimitC(2);
+                  }}
+                  className="rounded border border-violet-200 px-2 py-0.5 font-mono text-[11px] text-violet-800 hover:bg-violet-50 cursor-pointer"
+                >
+                  (x²-4)/(x-2) at 2
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLimitExpr('1 / x');
+                    setLimitC(0);
+                  }}
+                  className="rounded border border-violet-200 px-2 py-0.5 font-mono text-[11px] text-violet-800 hover:bg-violet-50 cursor-pointer"
+                >
+                  1/x at 0
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Derivative Controls */}
+          {mode === 'derivatives' && (
+            <div className="space-y-4 border-t border-violet-100 pt-4">
+              <div>
+                <div className="flex justify-between text-xs font-medium text-slate-700">
+                  <span>Tangent Point x₀</span>
+                  <span className="font-mono font-semibold text-violet-800 tabular-nums">
+                    {x0.toFixed(2)}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={domainRange[0]}
+                  max={domainRange[1]}
+                  step={0.05}
+                  value={x0}
+                  onChange={(e) => setX0(Number(e.target.value))}
+                  className="mt-2 w-full accent-violet-700"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] text-slate-600">x Min</label>
+                  <input
+                    type="number"
+                    value={domainRange[0]}
+                    onChange={(e) => {
+                      const raw = Number(e.target.value);
+                      const minVal = Number.isFinite(raw) ? raw : -4;
+                      setDomainRange([minVal, domainRange[1]]);
+                      if (x0 < minVal && minVal < domainRange[1]) setX0(minVal);
+                    }}
+                    className="mt-1 w-full rounded border border-violet-200 px-2.5 py-1.5 font-mono text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-600">x Max</label>
+                  <input
+                    type="number"
+                    value={domainRange[1]}
+                    onChange={(e) => {
+                      const raw = Number(e.target.value);
+                      const maxVal = Number.isFinite(raw) ? raw : 4;
+                      setDomainRange([domainRange[0], maxVal]);
+                      if (x0 > maxVal && domainRange[0] < maxVal) setX0(maxVal);
+                    }}
+                    className="mt-1 w-full rounded border border-violet-200 px-2.5 py-1.5 font-mono text-xs"
+                  />
+                </div>
+              </div>
+
+              {derivAnalysis.error && (
+                <div className="rounded-md bg-rose-50 p-2.5 text-xs text-rose-800">
+                  {derivAnalysis.error}
+                </div>
+              )}
+
+              {derivAnalysis.data && (
+                <div className="space-y-2 rounded-lg bg-violet-50/50 p-4 text-xs">
+                  <div>
+                    <span className="font-semibold text-violet-800">Symbolic First Derivative:</span>
+                    <div className="mt-1 overflow-x-auto text-sm">
+                      <MathLatex math={`f'(x) = ${derivAnalysis.data.derivativeLatex}`} />
+                    </div>
+                  </div>
+                  <div>
+                    <span className="font-semibold text-indigo-800">Second Derivative:</span>
+                    <div className="mt-1 overflow-x-auto text-sm">
+                      <MathLatex math={`f''(x) = ${derivAnalysis.data.secondDerivativeLatex}`} />
+                    </div>
+                  </div>
+                  <div className="border-t border-violet-200 pt-2">
+                    <div className="font-mono text-slate-800">
+                      f({x0.toFixed(2)}) = {formatNumber(derivAnalysis.data.fAtX0, 5)} · Slope ={' '}
+                      {formatNumber(derivAnalysis.data.slopeAtX0, 5)}
+                    </div>
+                    <div className="mt-1 overflow-x-auto text-indigo-950">
+                      <MathLatex math={`\\text{Tangent: } ${derivAnalysis.data.tangentLatex}`} />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Integral Controls */}
+          {mode === 'integrals' && (
+            <div className="space-y-4 border-t border-violet-100 pt-4">
+              <div className="grid grid-cols-2 gap-3">
