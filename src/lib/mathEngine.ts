@@ -1135,3 +1135,230 @@ export interface CalculusDerivativeResult {
   dys: (number | null)[];
   tangentYs: number[];
 }
+
+export function analyzeDerivativeAndTangent(
+  rawExpr: string,
+  x0: number,
+  xMin: number,
+  xMax: number
+): CalculusDerivativeResult {
+  if (!Number.isFinite(xMin) || !Number.isFinite(xMax) || xMin >= xMax) {
+    throw new Error('x Min must be strictly less than x Max.');
+  }
+  const expr = normalizeMathExpression(rawExpr);
+  const node = math.parse(expr);
+  const fn = compileFunctionExpression(expr, ['x']);
+
+  let derivExpr = '';
+  let derivLatex = '';
+  let secondExpr = '';
+  let secondLatex = '';
+  let dfn: (vars: Record<string, number>) => number;
+
+  try {
+    const dNode = math.derivative(node, 'x');
+    derivExpr = dNode.toString();
+    derivLatex = dNode.toTex({ parenthesis: 'auto' });
+    dfn = compileFunctionExpression(derivExpr, ['x']);
+
+    try {
+      const d2Node = math.derivative(dNode, 'x');
+      secondExpr = d2Node.toString();
+      secondLatex = d2Node.toTex({ parenthesis: 'auto' });
+    } catch {
+      secondExpr = 'Numerical only';
+      secondLatex = "f''(x)";
+    }
+  } catch {
+    derivExpr = 'Central difference numerical derivative';
+    derivLatex = `\\frac{f(x+h)-f(x-h)}{2h}`;
+    secondExpr = 'Numerical only';
+    secondLatex = "f''(x)";
+    dfn = ({ x }) => {
+      const h = 1e-5;
+      return (fn({ x: x + h }) - fn({ x: x - h })) / (2 * h);
+    };
+  }
+
+  const fAtX0 = fn({ x: x0 });
+  const slopeAtX0 = dfn({ x: x0 });
+  if (!Number.isFinite(fAtX0) || !Number.isFinite(slopeAtX0)) {
+    throw new Error(`Function or derivative is undefined at x₀ = ${x0}.`);
+  }
+
+  const intercept = fAtX0 - slopeAtX0 * x0;
+  const tangentLatex = `y = ${formatNumber(slopeAtX0, 5)}x ${intercept >= 0 ? '+' : '-'} ${formatNumber(Math.abs(intercept), 5)}`;
+
+  const samples = 300;
+  const step = (xMax - xMin) / samples;
+  const xs: number[] = [];
+  const ys: (number | null)[] = [];
+  const dys: (number | null)[] = [];
+  const tangentYs: number[] = [];
+
+  for (let i = 0; i <= samples; i++) {
+    const x = xMin + i * step;
+    xs.push(x);
+    const y = fn({ x });
+    const dy = dfn({ x });
+    ys.push(Number.isFinite(y) && Math.abs(y) < 1e5 ? y : null);
+    dys.push(Number.isFinite(dy) && Math.abs(dy) < 1e5 ? dy : null);
+    tangentYs.push(fAtX0 + slopeAtX0 * (x - x0));
+  }
+
+  return {
+    derivativeExpr: derivExpr,
+    derivativeLatex: derivLatex,
+    secondDerivativeExpr: secondExpr,
+    secondDerivativeLatex: secondLatex,
+    fAtX0,
+    slopeAtX0,
+    tangentLatex,
+    xs,
+    ys,
+    dys,
+    tangentYs,
+  };
+}
+
+export interface IntegralApproxResult {
+  leftRiemann: number;
+  rightRiemann: number;
+  midpoint: number;
+  trapezoidal: number;
+  simpson: number;
+  rectangles: { x0: number; x1: number; height: number }[];
+  curveX: number[];
+  curveY: number[];
+}
+
+export function computeDefiniteIntegral(
+  rawExpr: string,
+  a: number,
+  b: number,
+  n: number,
+  method: 'left' | 'right' | 'midpoint' | 'trapezoid' | 'simpson'
+): IntegralApproxResult {
+  if (a >= b) throw new Error('Lower bound a must be strictly less than upper bound b.');
+  const subIntervals = Math.max(2, Math.min(200, Math.round(n)));
+  const fn = compileFunctionExpression(rawExpr, ['x']);
+  const h = (b - a) / subIntervals;
+
+  let leftSum = 0;
+  let rightSum = 0;
+  let midSum = 0;
+  let trapSum = 0;
+
+  const rectangles: { x0: number; x1: number; height: number }[] = [];
+
+  for (let i = 0; i < subIntervals; i++) {
+    const x0 = a + i * h;
+    const x1 = x0 + h;
+    const xm = 0.5 * (x0 + x1);
+    const y0 = fn({ x: x0 });
+    const y1 = fn({ x: x1 });
+    const ym = fn({ x: xm });
+
+    if (!Number.isFinite(y0) || !Number.isFinite(y1) || !Number.isFinite(ym)) {
+      throw new Error(`Function has a discontinuity or undefined value inside [${a}, ${b}].`);
+    }
+
+    leftSum += y0 * h;
+    rightSum += y1 * h;
+    midSum += ym * h;
+    trapSum += 0.5 * (y0 + y1) * h;
+
+    const hDisplay = method === 'left' ? y0 : method === 'right' ? y1 : ym;
+    rectangles.push({ x0, x1, height: hDisplay });
+  }
+
+  const evenN = subIntervals % 2 === 0 ? subIntervals : subIntervals + 1;
+  const hs = (b - a) / evenN;
+  let simp = fn({ x: a }) + fn({ x: b });
+  for (let i = 1; i < evenN; i++) {
+    simp += (i % 2 === 0 ? 2 : 4) * fn({ x: a + i * hs });
+  }
+  simp = (simp * hs) / 3;
+
+  const curveX: number[] = [];
+  const curveY: number[] = [];
+  const cSteps = 220;
+  for (let i = 0; i <= cSteps; i++) {
+    const x = a + ((b - a) * i) / cSteps;
+    curveX.push(x);
+    curveY.push(fn({ x }));
+  }
+
+  return {
+    leftRiemann: leftSum,
+    rightRiemann: rightSum,
+    midpoint: midSum,
+    trapezoidal: trapSum,
+    simpson: simp,
+    rectangles,
+    curveX,
+    curveY,
+  };
+}
+
+export interface LimitAnalysisResult {
+  leftApproach: { x: number; fx: number | null }[];
+  rightApproach: { x: number; fx: number | null }[];
+  leftEstimate: number | null;
+  rightEstimate: number | null;
+  exists: boolean;
+  summary: string;
+}
+
+export function analyzeNumericalLimit(rawExpr: string, c: number): LimitAnalysisResult {
+  const fn = compileFunctionExpression(rawExpr, ['x']);
+  const deltas = [0.1, 0.01, 0.001, 0.0001, 0.00001];
+
+  const evalSafe = (x: number): number | null => {
+    try {
+      const y = fn({ x });
+      return Number.isFinite(y) ? y : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const leftApproach = deltas.map((d) => ({ x: c - d, fx: evalSafe(c - d) }));
+  const rightApproach = deltas.map((d) => ({ x: c + d, fx: evalSafe(c + d) }));
+
+  const leftEst = leftApproach[leftApproach.length - 1].fx;
+  const rightEst = rightApproach[rightApproach.length - 1].fx;
+
+  let exists = false;
+  let summary = '';
+
+  if (leftEst === null || rightEst === null) {
+    summary = 'One or both one-sided limits diverge or are undefined.';
+  } else if (Math.abs(leftEst - rightEst) < 1e-3 && Math.abs(leftEst) < 1e6) {
+    exists = true;
+    const avg = 0.5 * (leftEst + rightEst);
+    summary = `Two-sided limit converges numerically to ≈ ${formatNumber(avg, 6)}`;
+  } else if (Math.abs(leftEst) >= 1e4 || Math.abs(rightEst) >= 1e4) {
+    summary = 'Diverges toward infinity near x = ' + formatNumber(c);
+  } else {
+    summary = `Left limit (${formatNumber(leftEst, 5)}) ≠ Right limit (${formatNumber(rightEst, 5)}) — jump discontinuity.`;
+  }
+
+  return {
+    leftApproach,
+    rightApproach,
+    leftEstimate: leftEst,
+    rightEstimate: rightEst,
+    exists,
+    summary,
+  };
+}
+
+export interface DescriptiveStatsResult {
+  count: number;
+  sum: number;
+  mean: number;
+  median: number;
+  modes: number[];
+  min: number;
+  max: number;
