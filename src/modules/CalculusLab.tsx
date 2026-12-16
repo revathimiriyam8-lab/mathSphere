@@ -557,3 +557,114 @@ export function CalculusLab({ initialExpr, collections, onSaveCalculation }: Cal
               {limitAnalysis.data && (
                 <div className="space-y-3">
                   <div className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 text-xs font-semibold text-indigo-950">
+                    {limitAnalysis.data.summary}
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 text-[11px]">
+                    <div className="rounded-lg border border-violet-100 p-2.5">
+                      <div className="font-semibold text-slate-700 mb-1">Left (x → c⁻)</div>
+                      {limitAnalysis.data.leftApproach.map((r, i) => (
+                        <div key={i} className="flex justify-between font-mono tabular-nums py-0.5">
+                          <span className="text-slate-500">{r.x.toFixed(5)}</span>
+                          <span className="text-violet-900 font-semibold">
+                            {r.fx !== null ? formatNumber(r.fx, 6) : 'Undef'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="rounded-lg border border-violet-100 p-2.5">
+                      <div className="font-semibold text-slate-700 mb-1">Right (x → c⁺)</div>
+                      {limitAnalysis.data.rightApproach.map((r, i) => (
+                        <div key={i} className="flex justify-between font-mono tabular-nums py-0.5">
+                          <span className="text-slate-500">{r.x.toFixed(5)}</span>
+                          <span className="text-indigo-900 font-semibold">
+                            {r.fx !== null ? formatNumber(r.fx, 6) : 'Undef'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Save Footer */}
+          <div className="flex items-center justify-between gap-2 border-t border-violet-100 pt-3">
+            <select
+              value={collectionId}
+              onChange={(e) => setCollectionId(e.target.value)}
+              className="rounded-md border border-violet-200 bg-white px-2 py-1.5 text-xs"
+            >
+              <option value="">No collection</option>
+              {collections.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!canSave}
+              onClick={() => void handleSave()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-45 cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>Save Result</span>
+            </button>
+          </div>
+          {saveNotice && (
+            <div className="text-xs font-medium text-emerald-700">{saveNotice}</div>
+          )}
+        </div>
+
+        {/* Visualization Canvas */}
+        <div className="lg:col-span-7 rounded-xl border border-violet-200 bg-white p-5 flex flex-col">
+          <div className="flex items-center justify-between border-b border-violet-100 pb-3 mb-3">
+            <h3 className="font-display text-sm font-semibold text-slate-950">
+              {mode === 'derivatives'
+                ? 'Curve, Derivative & Tangent Line'
+                : mode === 'integrals'
+                ? 'Area Under Curve & Quadrature Partitions'
+                : 'Behavior Near Limit Point'}
+            </h3>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={Boolean(activeError)}
+                onClick={() => void chartRef.current?.exportImage('png', `calculus-${mode}`)}
+                className="inline-flex items-center gap-1 rounded border border-violet-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-violet-50 disabled:opacity-40 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 text-violet-700" />
+                <span>PNG</span>
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(activeError)}
+                onClick={() => void chartRef.current?.exportImage('svg', `calculus-${mode}`)}
+                className="inline-flex items-center gap-1 rounded border border-violet-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-violet-50 disabled:opacity-40 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 text-violet-700" />
+                <span>SVG</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-[430px]">
+            {activeError ? (
+              <div className="flex h-full min-h-[430px] items-center justify-center rounded-lg border border-dashed border-rose-200 bg-rose-50/40 p-6 text-center text-xs font-medium text-rose-800">
+                {activeError}
+              </div>
+            ) : (
+              <PlotlyChart
+                ref={chartRef}
+                data={plotlySpec.data}
+                layout={plotlySpec.layout}
+                className="h-full w-full min-h-[430px]"
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
