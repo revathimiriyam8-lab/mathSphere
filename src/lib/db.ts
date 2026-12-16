@@ -252,3 +252,130 @@ export const dbService = {
 
   async saveLearningProgress(progress: LearningProgress): Promise<void> {
     await runTx('learningProgress', 'readwrite', (s) => s.put(progress));
+  },
+
+  // Seed initial helpful workspace artifacts for a newly registered or demo user
+  async seedInitialUserData(userId: string): Promise<void> {
+    const existingCollections = await this.getCollections(userId);
+    if (existingCollections.length > 0) return;
+
+    const now = new Date().toISOString();
+    const collId = `coll_${crypto.randomUUID()}`;
+
+    await this.saveCollection({
+      id: collId,
+      userId,
+      name: 'Calculus & Harmonic Analysis',
+      description: 'Foundational derivatives, trigonometric waves, and quadratic roots.',
+      subject: 'Calculus',
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await this.saveGraph({
+      id: `graph_${crypto.randomUUID()}`,
+      userId,
+      title: 'Damped Harmonic Wave & Envelope',
+      equations: [
+        {
+          id: 'eq_1',
+          type: 'cartesian',
+          expression: 'a * exp(-0.15 * abs(x)) * cos(b * x)',
+          color: '#6D28D9',
+          visible: true,
+          lineStyle: 'solid',
+        },
+        {
+          id: 'eq_2',
+          type: 'cartesian',
+          expression: 'a * exp(-0.15 * abs(x))',
+          color: '#4F46E5',
+          visible: true,
+          lineStyle: 'dash',
+        },
+      ],
+      parameters: [
+        { name: 'a', value: 2, min: 0.5, max: 5, step: 0.1 },
+        { name: 'b', value: 3, min: 0.5, max: 8, step: 0.1 },
+      ],
+      xRange: [-10, 10],
+      yRange: [-3.5, 3.5],
+      collectionId: collId,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await this.saveCalculation({
+      id: `calc_${crypto.randomUUID()}`,
+      userId,
+      module: 'scientific',
+      title: 'Euler Identity Magnitude Check',
+      expression: 'sin(pi / 6) + cos(pi / 3)',
+      latex: '\\sin\\left(\\frac{\\pi}{6}\\right) + \\cos\\left(\\frac{\\pi}{3}\\right)',
+      result: '1',
+      isExact: true,
+      angleMode: 'RAD',
+      collectionId: collId,
+      createdAt: now,
+    });
+
+    await this.saveNote({
+      id: `note_${crypto.randomUUID()}`,
+      userId,
+      title: 'Fundamental Theorem of Calculus',
+      content:
+        'If f is continuous on [a, b] and F is an antiderivative of f, then the definite integral from a to b equals F(b) - F(a). Use Simpson’s rule in the Calculus Lab to observe O(h^4) convergence.',
+      latexFormula: '\\int_a^b f(x)\\,dx = F(b) - F(a)',
+      topicId: 'calc-integrals',
+      collectionId: collId,
+      createdAt: now,
+      updatedAt: now,
+    });
+  },
+
+  async clearUserWorkspaceData(userId: string, includeProgress = false): Promise<void> {
+    const [calcs, graphs, colls, notes] = await Promise.all([
+      this.getCalculations(userId),
+      this.getGraphs(userId),
+      this.getCollections(userId),
+      this.getNotes(userId),
+    ]);
+    const db = await openDB();
+    const stores: StoreName[] = includeProgress
+      ? ['calculations', 'graphs', 'collections', 'notes', 'learningProgress']
+      : ['calculations', 'graphs', 'collections', 'notes'];
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(stores, 'readwrite');
+      calcs.forEach((c) => tx.objectStore('calculations').delete(c.id));
+      graphs.forEach((g) => tx.objectStore('graphs').delete(g.id));
+      colls.forEach((c) => tx.objectStore('collections').delete(c.id));
+      notes.forEach((n) => tx.objectStore('notes').delete(n.id));
+      if (includeProgress) {
+        tx.objectStore('learningProgress').delete(userId);
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  },
+
+  // Project JSON Export & Full Backup / Restore
+  async exportProjectBundle(
+    userId: string,
+    collectionId?: string,
+    includeFullBackup = false
+  ): Promise<ProjectExportBundle> {
+    const [allCalcs, allGraphs, allNotes, collections, learningProgress, user] = await Promise.all([
+      this.getCalculations(userId),
+      this.getGraphs(userId),
+      this.getNotes(userId),
+      this.getCollections(userId),
+      includeFullBackup ? this.getLearningProgress(userId) : Promise.resolve(undefined),
+      includeFullBackup ? this.getUserById(userId) : Promise.resolve(undefined),
+    ]);
+
+    const selectedCollection = collectionId
+      ? collections.find((c) => c.id === collectionId)
+      : undefined;
+
+    const filterFn = <T extends { collectionId?: string }>(items: T[]) =>
+      collectionId ? items.filter((item) => item.collectionId === collectionId) : items;
