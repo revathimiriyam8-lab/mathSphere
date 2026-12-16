@@ -355,3 +355,122 @@ export function EquationSolver({
                   setQuadA(1);
                   setQuadB(2);
                   setQuadC(5);
+                  setError(null);
+                  setSolution(solveQuadraticEquation(1, 2, 5));
+                }}
+                className="rounded border border-violet-200 px-2.5 py-1 text-[11px] font-medium text-violet-800 hover:bg-violet-50 cursor-pointer"
+              >
+                Complex Roots (x²+2x+5)
+              </button>
+            </div>
+          </div>
+        )}
+
+        {mode === 'polynomial' && (
+          <div className="space-y-3">
+            <label className="block text-xs font-medium text-slate-700">
+              Coefficients (highest power to constant, up to degree 6)
+            </label>
+            <input
+              type="text"
+              value={polyInput}
+              onChange={(e) => setPolyInput(e.target.value)}
+              placeholder="e.g., 1, -6, 11, -6 for x³ - 6x² + 11x - 6"
+              className="w-full rounded-lg border border-violet-200 px-3 py-2 font-mono text-sm"
+            />
+            <p className="text-[11px] text-slate-500">
+              Example: <span className="font-mono">1, 0, -5, 0, 4</span> represents x⁴ − 5x² + 4 = 0.
+            </p>
+          </div>
+        )}
+
+        {mode === 'system' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-slate-700">System Size</span>
+              <div className="flex rounded-md bg-violet-50 p-0.5">
+                {([2, 3] as const).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => setSysSize(sz)}
+                    className={`rounded px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                      sysSize === sz ? 'bg-white text-violet-900 shadow-xs' : 'text-slate-600'
+                    }`}
+                  >
+                    {sz}×{sz}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2 overflow-x-auto pb-1">
+              {Array.from({ length: sysSize }).map((_, r) => (
+                <div key={r} className="flex items-center gap-1.5 min-w-max">
+                  {Array.from({ length: sysSize }).map((__, c) => (
+                    <div key={c} className="flex items-center gap-1">
+                      <input
+                        type="number"
+                        step="any"
+                        value={sysA[r][c]}
+                        onChange={(e) => {
+                          const raw = Number(e.target.value);
+                          const v = Number.isFinite(raw) ? raw : 0;
+                          setSysA((prev) =>
+                            prev.map((row, ri) =>
+                              ri === r ? row.map((cell, ci) => (ci === c ? v : cell)) : row
+                            )
+                          );
+                        }}
+                        className="w-14 rounded border border-violet-200 px-2 py-1.5 font-mono text-xs text-center"
+                      />
+                      <span className="font-mono text-xs text-slate-500">
+                        {['x', 'y', 'z'][c]}
+                        {c < sysSize - 1 ? '+' : '='}
+                      </span>
+                    </div>
+                  ))}
+                  <input
+                    type="number"
+                    step="any"
+                    value={sysB[r]}
+                    onChange={(e) => {
+                      const raw = Number(e.target.value);
+                      const v = Number.isFinite(raw) ? raw : 0;
+                      setSysB((prev) => prev.map((val, ri) => (ri === r ? v : val)));
+                    }}
+                    className="w-16 rounded border border-indigo-200 bg-indigo-50/40 px-2 py-1.5 font-mono text-xs text-center"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={runSolver}
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+        >
+          <Play className="h-3.5 w-3.5" />
+          <span>Solve Equation</span>
+        </button>
+
+        {error && (
+          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+            {error}
+          </div>
+        )}
+      </div>
+
+      {/* Step-by-step & Graph Results */}
+      <div className="lg:col-span-7 space-y-5">
+        {solution && (
+          <div className="rounded-xl border border-violet-200 bg-white p-6 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-violet-100 pb-4">
+              <div>
+                <div className="text-xs font-semibold text-violet-700">
+                  {solution.kind === 'exact'
+                    ? 'Exact Symbolic / Rational Solution'
+                    : solution.kind === 'numerical'
+                    ? 'Numerical Approximation'
