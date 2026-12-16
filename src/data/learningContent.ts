@@ -201,3 +201,105 @@ export const LEARNING_TOPICS: LearningTopic[] = [
     workedExample: {
       problem: 'Find the tangent line to f(x) = x³ − 3x at x₀ = 2.',
       steps: [
+        'Differentiate symbolically: f′(x) = 3x² − 3.',
+        'Evaluate point and slope: f(2) = 8 − 6 = 2, f′(2) = 12 − 3 = 9.',
+        'Tangent line: y = 2 + 9(x − 2) = 9x − 16.',
+      ],
+      answerLatex: 'y = 9x - 16',
+      tryInModule: 'calculus',
+      presetExpr: 'x^3 - 3*x',
+    },
+    practiceProblems: [
+      {
+        id: 'prob-calc-1',
+        question: 'What is the derivative of f(x) = x⁴ at x = 2?',
+        hint: "f'(x) = 4x³.",
+        acceptedAnswers: ['32'],
+        solutionExplanation: "f'(2) = 4(2³) = 4 × 8 = 32.",
+      },
+    ],
+    quiz: [
+      {
+        id: 'q-calc-1',
+        prompt: 'If f′(c) = 0 and f″(c) > 0, what occurs at x = c?',
+        options: [
+          'A local maximum',
+          'A local minimum',
+          'A vertical asymptote',
+          'A jump discontinuity',
+        ],
+        correctIndex: 1,
+        explanation: 'Positive second derivative means the curve is concave upward, so a horizontal tangent marks a local minimum.',
+      },
+    ],
+  },
+  {
+    id: 'calc-integrals',
+    category: 'Calculus',
+    title: 'Definite Integrals & Numerical Quadrature',
+    summary: 'Approximate signed area using Riemann sums, Trapezoidal rule, and Simpson’s rule.',
+    readTime: '8 min study',
+    explanation: [
+      'A definite integral ∫ₐᵇ f(x) dx accumulates signed area between a function and the x-axis. When an elementary antiderivative is unavailable or difficult, numerical quadrature divides [a, b] into n subintervals of width h = (b − a)/n.',
+      'Riemann sums use constant rectangles (error O(h)), Trapezoidal rule fits linear segments (error O(h²)), and Simpson’s rule fits parabolic arcs (error O(h⁴)).',
+    ],
+    keyFormulaLatex: '\\int_a^b f(x)\\,dx \\approx \\frac{h}{3}\\Big[f(x_0) + 4\\sum_{\\text{odd}} f(x_i) + 2\\sum_{\\text{even}} f(x_i) + f(x_n)\\Big]',
+    workedExample: {
+      problem: 'Approximate ∫₀³ (x² + 1) dx using Simpson’s rule and compare to exact value 12.',
+      steps: [
+        'Exact antiderivative: [x³/3 + x]₀³ = 9 + 3 = 12.',
+        'Because Simpson’s rule integrates polynomials up to degree 3 exactly, even n = 2 gives 12.00000.',
+      ],
+      answerLatex: '\\int_0^3 (x^2 + 1)\\,dx = 12',
+      tryInModule: 'calculus',
+      presetExpr: 'x^2 + 1',
+    },
+    practiceProblems: [
+      {
+        id: 'prob-int-1',
+        question: 'Evaluate the exact integral ∫₀² 3x² dx.',
+        hint: 'An antiderivative of 3x² is x³.',
+        acceptedAnswers: ['8'],
+        solutionExplanation: '2³ − 0³ = 8.',
+      },
+    ],
+    quiz: [
+      {
+        id: 'q-int-1',
+        prompt: 'Which quadrature method uses parabolic segments across pairs of subintervals?',
+        options: [
+          'Left Riemann Sum',
+          'Midpoint Rule',
+          'Trapezoidal Rule',
+          "Simpson's Rule",
+        ],
+        correctIndex: 3,
+        explanation: "Simpson's rule interpolates three consecutive points with a quadratic polynomial.",
+      },
+    ],
+  },
+  {
+    id: 'stats-regression',
+    category: 'Statistics',
+    title: 'Distributions, Variance & Least-Squares Regression',
+    summary: 'Quantify spread, probability density, and R² goodness of fit.',
+    readTime: '7 min study',
+    explanation: [
+      'Sample variance s² divides squared deviations by n − 1 (Bessel’s correction) to remain an unbiased estimator of population variance σ². Standard deviation restores the original units.',
+      'Least-squares linear regression minimizes the sum of squared residuals ∑(yᵢ − ŷᵢ)², while R² measures the proportion of variance in y explained by the model.',
+    ],
+    keyFormulaLatex: 's^2 = \\frac{1}{n-1}\\sum_{i=1}^n (x_i - \\bar{x})^2,\\quad R^2 = 1 - \\frac{\\text{SS}_{\\text{res}}}{\\text{SS}_{\\text{tot}}}',
+    workedExample: {
+      problem: 'Analyze sample dataset [12, 15, 18, 21, 24].',
+      steps: [
+        'Mean x̄ = (12+15+18+21+24)/5 = 18.',
+        'Squared deviations: 36 + 9 + 0 + 9 + 36 = 90.',
+        'Sample variance s² = 90 / 4 = 22.5, sample std dev s = √22.5 ≈ 4.7434.',
+      ],
+      answerLatex: '\\bar{x} = 18,\\quad s \\approx 4.7434',
+      tryInModule: 'statistics',
+    },
+    practiceProblems: [
+      {
+        id: 'prob-stat-1',
+        question: 'Find the median of [4, 11, 7, 19, 9].',
