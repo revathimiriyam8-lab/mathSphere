@@ -117,3 +117,122 @@ export function EquationSolver({
         }
       }
     }
+  }, [initialExpr]);
+
+  const runSolver = () => {
+    setError(null);
+    try {
+      if (mode === 'linear') {
+        setSolution(solveLinearEquation(linA, linB, linC, linD));
+      } else if (mode === 'quadratic') {
+        setSolution(solveQuadraticEquation(quadA, quadB, quadC));
+      } else if (mode === 'polynomial') {
+        const rawTokens = polyInput.split(',').map((s) => s.trim());
+        if (rawTokens.some((t) => t === '')) {
+          throw new Error('Remove empty entries between commas in the polynomial coefficients.');
+        }
+        const coeffs = rawTokens.map((t) => Number(t));
+        if (coeffs.some((n) => !Number.isFinite(n))) {
+          throw new Error('Every polynomial coefficient must be a valid finite number.');
+        }
+        if (coeffs.length < 2) {
+          throw new Error('Enter at least two comma-separated coefficients.');
+        }
+        setSolution(solvePolynomialCoefficients(coeffs));
+      } else {
+        const A = sysA.slice(0, sysSize).map((row) => row.slice(0, sysSize));
+        const b = sysB.slice(0, sysSize);
+        setSolution(solveLinearSystem(A, b));
+      }
+    } catch (err) {
+      setSolution(null);
+      setError(err instanceof Error ? err.message : 'Solver error');
+    }
+  };
+
+  useEffect(() => {
+    runSolver();
+  }, [mode]);
+
+  const buildExpressionLabel = () => {
+    if (mode === 'linear') return `${linA}x + (${linB}) = ${linC}x + (${linD})`;
+    if (mode === 'quadratic') return `${quadA}x^2 + (${quadB})x + (${quadC}) = 0`;
+    if (mode === 'polynomial') return `Poly [${polyInput}] = 0`;
+    return `${sysSize}x${sysSize} Linear System`;
+  };
+
+  const handleSave = async () => {
+    if (!solution) return;
+    await onSaveCalculation({
+      module: 'equations',
+      title: `Equation Solver (${mode})`,
+      expression: buildExpressionLabel(),
+      latex: solution.latexResult,
+      result: solution.summary,
+      isExact: solution.kind === 'exact',
+      steps: solution.steps.map((s) => `${s.title}: ${s.explanation}`),
+      collectionId: collectionId || undefined,
+    });
+    setSaveNotice('Solution saved to calculation history.');
+    setTimeout(() => setSaveNotice(null), 2500);
+  };
+
+  const plotConfig = (() => {
+    if (!solution) return null;
+    if (mode === 'system' && sysSize === 2) {
+      // Plot both 2x2 lines
+      const xs = [-10, 10];
+      const traces: Data[] = [];
+      for (let i = 0; i < 2; i++) {
+        const a = sysA[i][0];
+        const b = sysA[i][1];
+        const c = sysB[i];
+        if (Math.abs(b) > 1e-9) {
+          traces.push({
+            x: xs,
+            y: xs.map((x) => (c - a * x) / b),
+            type: 'scatter',
+            mode: 'lines',
+            name: `${a}x + ${b}y = ${c}`,
+            line: { width: 2.5, color: i === 0 ? '#6D28D9' : '#4F46E5' },
+          });
+        }
+      }
+      if (solution.numericRoots && solution.numericRoots.length === 2) {
+        const [xVal, yVal] = solution.numericRoots;
+        if (Number.isFinite(xVal) && Number.isFinite(yVal)) {
+          traces.push({
+            x: [xVal],
+            y: [yVal],
+            type: 'scatter',
+            mode: 'markers',
+            name: 'Solution',
+            marker: { color: '#DC2626', size: 10 },
+          });
+        }
+      }
+      return traces;
+    }
+
+    if (solution.plotData) {
+      const traces: Data[] = [
+        {
+          x: solution.plotData.x,
+          y: solution.plotData.y,
+          type: 'scatter',
+          mode: 'lines',
+          name: 'f(x)',
+          line: { color: '#6D28D9', width: 2.5 },
+        },
+      ];
+      if (solution.plotData.rootPoints.length > 0) {
+        traces.push({
+          x: solution.plotData.rootPoints.map((p) => p.x),
+          y: solution.plotData.rootPoints.map((p) => p.y),
+          type: 'scatter',
+          mode: 'markers',
+          name: 'Real Roots',
+          marker: { color: '#DC2626', size: 10 },
+        });
+      }
+      return traces;
