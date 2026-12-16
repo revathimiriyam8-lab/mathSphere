@@ -222,3 +222,114 @@ export function CalculusLab({ initialExpr, collections, onSaveCalculation }: Cal
         title: `Derivative & Tangent at x₀=${x0}`,
         expression: `d/dx (${expr})`,
         latex: derivAnalysis.data.derivativeLatex,
+        result: `f'(${x0}) = ${formatNumber(derivAnalysis.data.slopeAtX0, 6)}`,
+        isExact: false,
+        collectionId: collectionId || undefined,
+      });
+    } else if (mode === 'integrals' && integralAnalysis.data) {
+      await onSaveCalculation({
+        module: 'calculus',
+        title: `Definite Integral [${intA}, ${intB}]`,
+        expression: `∫(${expr}) dx from ${intA} to ${intB}`,
+        result: `Simpson ≈ ${formatNumber(integralAnalysis.data.simpson, 6)}`,
+        isExact: false,
+        collectionId: collectionId || undefined,
+      });
+    } else if (mode === 'limits' && limitAnalysis.data) {
+      await onSaveCalculation({
+        module: 'calculus',
+        title: `Limit as x → ${limitC}`,
+        expression: `lim(x→${limitC}) ${limitExpr}`,
+        result: limitAnalysis.data.summary,
+        isExact: false,
+        collectionId: collectionId || undefined,
+      });
+    } else {
+      return;
+    }
+    setSaveNotice('Calculus record saved to IndexedDB.');
+    setTimeout(() => setSaveNotice(null), 2400);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-violet-200 bg-white p-5">
+        <div>
+          <h2 className="font-display text-lg font-bold text-slate-950">Calculus Lab</h2>
+          <p className="text-xs text-slate-500">
+            Symbolic derivatives, tangent lines, Riemann/Simpson integration, and numerical limit convergence.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap rounded-lg bg-violet-100/70 p-1">
+          {(
+            [
+              { id: 'derivatives', label: 'Derivatives & Tangents' },
+              { id: 'integrals', label: 'Integrals & Area' },
+              { id: 'limits', label: 'Limits' },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setMode(t.id)}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                mode === t.id ? 'bg-white text-violet-900 shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Controls Column */}
+        <div className="lg:col-span-5 rounded-xl border border-violet-200 bg-white p-5 space-y-5">
+          {mode !== 'limits' ? (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">Function f(x)</label>
+              <input
+                type="text"
+                value={expr}
+                onChange={(e) => setExpr(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-violet-200 px-3 py-2 font-mono text-sm focus:border-violet-600 focus:outline-none"
+              />
+              <div className="mt-2 overflow-x-auto text-xs text-indigo-950">
+                <MathLatex math={`f(x) = ${expressionToLatex(expr)}`} />
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {['x^3 - 3*x', 'sin(x) + 0.5*x', 'exp(-x^2)', 'x^2 + 1'].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setExpr(preset)}
+                    className="rounded border border-violet-200 px-2 py-0.5 font-mono text-[11px] text-violet-800 hover:bg-violet-50 cursor-pointer"
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">Expression f(x)</label>
+              <input
+                type="text"
+                value={limitExpr}
+                onChange={(e) => setLimitExpr(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-violet-200 px-3 py-2 font-mono text-sm focus:border-violet-600 focus:outline-none"
+              />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLimitExpr('sin(x) / x');
+                    setLimitC(0);
+                  }}
+                  className="rounded border border-violet-200 px-2 py-0.5 font-mono text-[11px] text-violet-800 hover:bg-violet-50 cursor-pointer"
+                >
+                  sin(x)/x at 0
+                </button>
+                <button
+                  type="button"
