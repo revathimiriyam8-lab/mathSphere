@@ -379,3 +379,130 @@ export const dbService = {
 
     const filterFn = <T extends { collectionId?: string }>(items: T[]) =>
       collectionId ? items.filter((item) => item.collectionId === collectionId) : items;
+
+    const stripUser = <T extends { userId: string }>(items: T[]) =>
+      items.map(({ userId: _u, ...rest }) => rest);
+
+    const bundle: ProjectExportBundle = {
+      format: includeFullBackup ? 'mathsphere-backup-v1' : 'mathsphere-project-v1',
+      exportedAt: new Date().toISOString(),
+      collection: selectedCollection,
+      collections: !collectionId ? stripUser(collections) : undefined,
+      calculations: stripUser(filterFn(allCalcs)),
+      graphs: stripUser(filterFn(allGraphs)),
+      notes: stripUser(filterFn(allNotes)),
+    };
+
+    if (includeFullBackup && learningProgress) {
+      const { userId: _u, ...progressRest } = learningProgress;
+      bundle.learningProgress = progressRest;
+    }
+    if (includeFullBackup && user) {
+      bundle.preferences = user.preferences;
+    }
+
+    return bundle;
+  },
+
+  async importProjectBundle(
+    userId: string,
+    raw: unknown,
+    options: { mode?: 'merge' | 'replace' } = {}
+  ): Promise<{
+    collectionsAdded: number;
+    calculationsAdded: number;
+    graphsAdded: number;
+    notesAdded: number;
+    progressRestored: boolean;
+    preferencesRestored: boolean;
+    updatedPreferences?: UserPreferences;
+  }> {
+    if (!raw || typeof raw !== 'object') {
+      throw new Error('Invalid JSON structure: expected a JSON object.');
+    }
+    const bundle = raw as Partial<ProjectExportBundle>;
+    if (
+      bundle.format !== 'mathsphere-project-v1' &&
+      bundle.format !== 'mathsphere-backup-v1'
+    ) {
+      throw new Error(
+        'Unsupported backup format. Expected mathsphere-project-v1 or mathsphere-backup-v1.'
+      );
+    }
+
+    const mode = options.mode ?? 'merge';
+    if (mode === 'replace') {
+      await this.clearUserWorkspaceData(userId, Boolean(bundle.learningProgress));
+    }
+
+    const validModules: WorkspaceModuleId[] = [
+      'scientific',
+      'graphing',
+      'equations',
+      'linear-algebra',
+      'calculus',
+      'statistics',
+    ];
+    const now = new Date().toISOString();
+    const collectionIdMap = new Map<string, string>();
+    let collectionsAdded = 0;
+
+    if (Array.isArray(bundle.collections)) {
+      for (const coll of bundle.collections) {
+        if (coll && typeof coll.name === 'string' && coll.name.trim()) {
+          const newId = `coll_${crypto.randomUUID()}`;
+          if (typeof coll.id === 'string') {
+            collectionIdMap.set(coll.id, newId);
+          }
+          await this.saveCollection({
+            id: newId,
+            userId,
+            name: coll.name.trim(),
+            description: typeof coll.description === 'string' ? coll.description : '',
+            subject: typeof coll.subject === 'string' ? coll.subject : 'General',
+            createdAt: typeof coll.createdAt === 'string' ? coll.createdAt : now,
+            updatedAt: now,
+          });
+          collectionsAdded++;
+        }
+      }
+    }
+
+    let singleCollectionId: string | undefined;
+    if (bundle.collection && typeof bundle.collection.name === 'string' && bundle.collection.name.trim()) {
+      const existingMapped =
+        typeof bundle.collection.id === 'string'
+          ? collectionIdMap.get(bundle.collection.id)
+          : undefined;
+      if (existingMapped) {
+        singleCollectionId = existingMapped;
+      } else {
+        singleCollectionId = `coll_${crypto.randomUUID()}`;
+        if (typeof bundle.collection.id === 'string') {
+          collectionIdMap.set(bundle.collection.id, singleCollectionId);
+        }
+        await this.saveCollection({
+          id: singleCollectionId,
+          userId,
+          name:
+            mode === 'replace'
+              ? bundle.collection.name.trim()
+              : `${bundle.collection.name.trim()} (Imported)`,
+          description: bundle.collection.description || '',
+          subject: bundle.collection.subject || 'General',
+          createdAt: bundle.collection.createdAt || now,
+          updatedAt: now,
+        });
+        collectionsAdded++;
+      }
+    }
+
+    const resolveCollectionId = (oldId?: string): string | undefined => {
+      if (oldId && collectionIdMap.has(oldId)) return collectionIdMap.get(oldId);
+      return singleCollectionId;
+    };
+
+    let calculationsAdded = 0;
+    if (Array.isArray(bundle.calculations)) {
+      for (const c of bundle.calculations) {
+        if (c && typeof c.expression === 'string' && typeof c.result === 'string') {
