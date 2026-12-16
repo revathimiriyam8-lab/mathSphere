@@ -125,3 +125,130 @@ export const dbService = {
 
   async getSession(id: string): Promise<LocalSession | undefined> {
     return runTx<LocalSession | undefined>('sessions', 'readonly', (s) => s.get(id));
+  },
+
+  async getSessionsForUser(userId: string): Promise<LocalSession[]> {
+    const list = await getAllByUser<LocalSession>('sessions', userId);
+    return list.sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt));
+  },
+
+  async deleteSession(id: string): Promise<void> {
+    await runTx('sessions', 'readwrite', (s) => s.delete(id));
+  },
+
+  async deleteOtherSessions(userId: string, keepSessionId: string): Promise<void> {
+    const all = await this.getSessionsForUser(userId);
+    const db = await openDB();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('sessions', 'readwrite');
+      const store = tx.objectStore('sessions');
+      all.forEach((s) => {
+        if (s.id !== keepSessionId) store.delete(s.id);
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  },
+
+  // Calculations
+  async getCalculations(userId: string): Promise<CalculationRecord[]> {
+    const list = await getAllByUser<CalculationRecord>('calculations', userId);
+    return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
+  async saveCalculation(record: CalculationRecord): Promise<void> {
+    await runTx('calculations', 'readwrite', (s) => s.put(record));
+  },
+
+  async deleteCalculation(id: string): Promise<void> {
+    await runTx('calculations', 'readwrite', (s) => s.delete(id));
+  },
+
+  async clearCalculationsForUser(userId: string): Promise<void> {
+    const items = await getAllByUser<CalculationRecord>('calculations', userId);
+    const db = await openDB();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('calculations', 'readwrite');
+      const store = tx.objectStore('calculations');
+      items.forEach((item) => store.delete(item.id));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  },
+
+  // Graphs
+  async getGraphs(userId: string): Promise<SavedGraph[]> {
+    const list = await getAllByUser<SavedGraph>('graphs', userId);
+    return list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  },
+
+  async saveGraph(graph: SavedGraph): Promise<void> {
+    await runTx('graphs', 'readwrite', (s) => s.put(graph));
+  },
+
+  async deleteGraph(id: string): Promise<void> {
+    await runTx('graphs', 'readwrite', (s) => s.delete(id));
+  },
+
+  // Collections
+  async getCollections(userId: string): Promise<StudyCollection[]> {
+    const list = await getAllByUser<StudyCollection>('collections', userId);
+    return list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  },
+
+  async saveCollection(collection: StudyCollection): Promise<void> {
+    await runTx('collections', 'readwrite', (s) => s.put(collection));
+  },
+
+  async deleteCollection(id: string, userId?: string): Promise<void> {
+    await runTx('collections', 'readwrite', (s) => s.delete(id));
+    if (!userId) return;
+    const [calcs, graphs, notes] = await Promise.all([
+      this.getCalculations(userId),
+      this.getGraphs(userId),
+      this.getNotes(userId),
+    ]);
+    await Promise.all([
+      ...calcs
+        .filter((c) => c.collectionId === id)
+        .map((c) => this.saveCalculation({ ...c, collectionId: undefined })),
+      ...graphs
+        .filter((g) => g.collectionId === id)
+        .map((g) => this.saveGraph({ ...g, collectionId: undefined })),
+      ...notes
+        .filter((n) => n.collectionId === id)
+        .map((n) => this.saveNote({ ...n, collectionId: undefined })),
+    ]);
+  },
+
+  // Notes
+  async getNotes(userId: string): Promise<StudyNote[]> {
+    const list = await getAllByUser<StudyNote>('notes', userId);
+    return list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  },
+
+  async saveNote(note: StudyNote): Promise<void> {
+    await runTx('notes', 'readwrite', (s) => s.put(note));
+  },
+
+  async deleteNote(id: string): Promise<void> {
+    await runTx('notes', 'readwrite', (s) => s.delete(id));
+  },
+
+  // Learning Progress
+  async getLearningProgress(userId: string): Promise<LearningProgress> {
+    const existing = await runTx<LearningProgress | undefined>('learningProgress', 'readonly', (s) =>
+      s.get(userId)
+    );
+    if (existing) return existing;
+    return {
+      userId,
+      completedTopicIds: [],
+      solvedProblemIds: [],
+      quizAttempts: [],
+      updatedAt: new Date().toISOString(),
+    };
+  },
+
+  async saveLearningProgress(progress: LearningProgress): Promise<void> {
+    await runTx('learningProgress', 'readwrite', (s) => s.put(progress));
