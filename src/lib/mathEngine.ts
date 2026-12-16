@@ -226,3 +226,230 @@ export function compileFunctionExpression(rawExpr: string, allowedVars: string[]
     }
     const res = compiled.evaluate(scope);
     if (typeof res !== 'number' || !Number.isFinite(res)) {
+      return Number.NaN;
+    }
+    return res;
+  };
+}
+
+export function expressionToLatex(rawExpr: string): string {
+  try {
+    const expr = normalizeMathExpression(rawExpr);
+    if (!expr) return '';
+    return math.parse(expr).toTex({ parenthesis: 'auto' });
+  } catch {
+    return rawExpr;
+  }
+}
+
+export function sampleCartesian(
+  expression: string,
+  xMin: number,
+  xMax: number,
+  params: Record<string, number>,
+  samples = 450
+): { x: number[]; y: (number | null)[] } {
+  const fn = compileFunctionExpression(expression, ['x', ...Object.keys(params)]);
+  const xs: number[] = [];
+  const ys: (number | null)[] = [];
+  const step = (xMax - xMin) / samples;
+  let prevY: number | null = null;
+
+  for (let i = 0; i <= samples; i++) {
+    const x = xMin + i * step;
+    xs.push(x);
+    try {
+      const y = fn({ x, ...params });
+      if (!Number.isFinite(y) || Math.abs(y) > 1e6) {
+        ys.push(null);
+        prevY = null;
+      } else if (prevY !== null && Math.abs(y - prevY) > 50 * Math.max(1, xMax - xMin)) {
+        ys.push(null);
+        prevY = y;
+      } else {
+        ys.push(y);
+        prevY = y;
+      }
+    } catch {
+      ys.push(null);
+      prevY = null;
+    }
+  }
+  return { x: xs, y: ys };
+}
+
+export function sampleParametric(
+  exprX: string,
+  exprY: string,
+  tMin: number,
+  tMax: number,
+  params: Record<string, number>,
+  samples = 450
+): { x: (number | null)[]; y: (number | null)[] } {
+  const fnX = compileFunctionExpression(exprX, ['t', ...Object.keys(params)]);
+  const fnY = compileFunctionExpression(exprY, ['t', ...Object.keys(params)]);
+  const xs: (number | null)[] = [];
+  const ys: (number | null)[] = [];
+  const step = (tMax - tMin) / samples;
+
+  for (let i = 0; i <= samples; i++) {
+    const t = tMin + i * step;
+    try {
+      const x = fnX({ t, ...params });
+      const y = fnY({ t, ...params });
+      if (!Number.isFinite(x) || !Number.isFinite(y)) {
+        xs.push(null);
+        ys.push(null);
+      } else {
+        xs.push(x);
+        ys.push(y);
+      }
+    } catch {
+      xs.push(null);
+      ys.push(null);
+    }
+  }
+  return { x: xs, y: ys };
+}
+
+export function samplePolar(
+  exprR: string,
+  thetaMin: number,
+  thetaMax: number,
+  params: Record<string, number>,
+  samples = 500
+): { x: (number | null)[]; y: (number | null)[] } {
+  const fnR = compileFunctionExpression(exprR, ['theta', 't', ...Object.keys(params)]);
+  const xs: (number | null)[] = [];
+  const ys: (number | null)[] = [];
+  const step = (thetaMax - thetaMin) / samples;
+
+  for (let i = 0; i <= samples; i++) {
+    const theta = thetaMin + i * step;
+    try {
+      const r = fnR({ theta, t: theta, ...params });
+      if (!Number.isFinite(r)) {
+        xs.push(null);
+        ys.push(null);
+      } else {
+        xs.push(r * Math.cos(theta));
+        ys.push(r * Math.sin(theta));
+      }
+    } catch {
+      xs.push(null);
+      ys.push(null);
+    }
+  }
+  return { x: xs, y: ys };
+}
+
+export interface IntersectionPoint {
+  x: number;
+  y: number;
+  eqA: string;
+  eqB: string;
+}
+
+export function findCartesianIntersections(
+  exprA: string,
+  exprB: string,
+  xMin: number,
+  xMax: number,
+  params: Record<string, number>
+): IntersectionPoint[] {
+  const fnA = compileFunctionExpression(exprA, ['x', ...Object.keys(params)]);
+  const fnB = compileFunctionExpression(exprB, ['x', ...Object.keys(params)]);
+
+  const diff = (x: number): number => {
+    try {
+      const a = fnA({ x, ...params });
+      const b = fnB({ x, ...params });
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return Number.NaN;
+      return a - b;
+    } catch {
+      return Number.NaN;
+    }
+  };
+
+  const N = 400;
+  const h = (xMax - xMin) / N;
+  const points: IntersectionPoint[] = [];
+
+  for (let i = 0; i < N; i++) {
+    let left = xMin + i * h;
+    let right = left + h;
+    let dL = diff(left);
+    let dR = diff(right);
+
+    if (!Number.isFinite(dL) || !Number.isFinite(dR)) continue;
+
+    if (Math.abs(dL) < 1e-9) {
+      const y = fnA({ x: left, ...params });
+      if (Number.isFinite(y)) {
+        points.push({ x: left, y, eqA: exprA, eqB: exprB });
+      }
+      continue;
+    }
+
+    if (dL * dR < 0) {
+      for (let iter = 0; iter < 38; iter++) {
+        const mid = 0.5 * (left + right);
+        const dM = diff(mid);
+        if (!Number.isFinite(dM)) break;
+        if (Math.abs(dM) < 1e-11) {
+          left = right = mid;
+          break;
+        }
+        if (dL * dM <= 0) {
+          right = mid;
+          dR = dM;
+        } else {
+          left = mid;
+          dL = dM;
+        }
+      }
+      const rootX = 0.5 * (left + right);
+      const rootY = fnA({ x: rootX, ...params });
+      if (Number.isFinite(rootY) && Math.abs(diff(rootX)) < 1e-3) {
+        if (!points.some((p) => Math.abs(p.x - rootX) < 1e-4)) {
+          points.push({ x: rootX, y: rootY, eqA: exprA, eqB: exprB });
+        }
+      }
+    }
+  }
+
+  return points.slice(0, 16);
+}
+
+export interface EquationSolution {
+  kind: 'exact' | 'numerical' | 'none' | 'infinite';
+  summary: string;
+  roots: string[];
+  numericRoots?: number[];
+  latexResult: string;
+  steps: { title: string; latex: string; explanation: string }[];
+  plotData?: {
+    x: number[];
+    y: number[];
+    rootPoints: { x: number; y: number }[];
+  };
+}
+
+export function solveLinearEquation(a: number, b: number, c: number, d: number): EquationSolution {
+  const coeff = a - c;
+  const rhs = d - b;
+
+  const steps: EquationSolution['steps'] = [
+    {
+      title: 'Original Equation',
+      latex: `${formatNumber(a)}x + (${formatNumber(b)}) = ${formatNumber(c)}x + (${formatNumber(d)})`,
+      explanation: 'Start with linear terms on both sides.',
+    },
+    {
+      title: 'Collect Like Terms',
+      latex: `(${formatNumber(a)} - ${formatNumber(c)})x = ${formatNumber(d)} - (${formatNumber(b)}) \\implies ${formatNumber(coeff)}x = ${formatNumber(rhs)}`,
+      explanation: 'Move variable terms to the left and constants to the right.',
+    },
+  ];
+
+  if (Math.abs(coeff) < 1e-12) {
