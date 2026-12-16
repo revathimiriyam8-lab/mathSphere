@@ -445,3 +445,115 @@ export function CalculusLab({ initialExpr, collections, onSaveCalculation }: Cal
           {mode === 'integrals' && (
             <div className="space-y-4 border-t border-violet-100 pt-4">
               <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Lower bound a</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={intA}
+                    onChange={(e) => setIntA(Number(e.target.value))}
+                    className="mt-1 w-full rounded border border-violet-200 px-2.5 py-1.5 font-mono text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Upper bound b</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={intB}
+                    onChange={(e) => setIntB(Number(e.target.value))}
+                    className="mt-1 w-full rounded border border-violet-200 px-2.5 py-1.5 font-mono text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs font-medium text-slate-700">
+                  <span>Subintervals (n)</span>
+                  <span className="font-mono font-semibold text-violet-800 tabular-nums">{subN}</span>
+                </div>
+                <input
+                  type="range"
+                  min={2}
+                  max={60}
+                  step={1}
+                  value={subN}
+                  onChange={(e) => setSubN(Number(e.target.value))}
+                  className="mt-2 w-full accent-violet-700"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Rectangle / Quadrature Visualization
+                </label>
+                <select
+                  value={quadMethod}
+                  onChange={(e) =>
+                    setQuadMethod(
+                      e.target.value as 'left' | 'right' | 'midpoint' | 'trapezoid' | 'simpson'
+                    )
+                  }
+                  className="mt-1 w-full rounded-lg border border-violet-200 bg-white px-3 py-2 text-xs"
+                >
+                  <option value="left">Left Riemann Sum</option>
+                  <option value="right">Right Riemann Sum</option>
+                  <option value="midpoint">Midpoint Riemann Sum</option>
+                  <option value="trapezoid">Trapezoidal Rule (Area Shading)</option>
+                  <option value="simpson">Simpson’s Rule (Area Shading)</option>
+                </select>
+              </div>
+
+              {integralAnalysis.error && (
+                <div className="rounded-md bg-rose-50 p-2.5 text-xs text-rose-800">
+                  {integralAnalysis.error}
+                </div>
+              )}
+
+              {integralAnalysis.data && (
+                <div className="divide-y divide-violet-100 rounded-lg border border-violet-200 bg-violet-50/40 p-3 text-xs">
+                  <div className="pb-1.5 font-semibold text-violet-800">
+                    Numerical Quadrature Approximations
+                  </div>
+                  {[
+                    ['Left Riemann', integralAnalysis.data.leftRiemann],
+                    ['Right Riemann', integralAnalysis.data.rightRiemann],
+                    ['Midpoint Rule', integralAnalysis.data.midpoint],
+                    ['Trapezoidal Rule', integralAnalysis.data.trapezoidal],
+                    ["Simpson's Rule", integralAnalysis.data.simpson],
+                  ].map(([label, val]) => (
+                    <div key={String(label)} className="flex justify-between py-1.5">
+                      <span className="text-slate-600">{label}</span>
+                      <span className="font-mono font-bold text-indigo-950 tabular-nums">
+                        {formatNumber(Number(val), 7)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Limit Controls */}
+          {mode === 'limits' && (
+            <div className="space-y-4 border-t border-violet-100 pt-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700">Approach Point c</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={limitC}
+                  onChange={(e) => setLimitC(Number(e.target.value))}
+                  className="mt-1 w-full rounded-lg border border-violet-200 px-3 py-2 font-mono text-sm"
+                />
+              </div>
+
+              {limitAnalysis.error && (
+                <div className="rounded-md bg-rose-50 p-2.5 text-xs text-rose-800">
+                  {limitAnalysis.error}
+                </div>
+              )}
+
+              {limitAnalysis.data && (
+                <div className="space-y-3">
+                  <div className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 text-xs font-semibold text-indigo-950">
