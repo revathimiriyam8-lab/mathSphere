@@ -236,3 +236,122 @@ export function EquationSolver({
         });
       }
       return traces;
+    }
+    return null;
+  })();
+
+  const plotLayout: Partial<Layout> = {
+    xaxis: { gridcolor: '#EDE9FE', zerolinecolor: '#94A3B8', zerolinewidth: 1.5 },
+    yaxis: { gridcolor: '#EDE9FE', zerolinecolor: '#94A3B8', zerolinewidth: 1.5 },
+    legend: { orientation: 'h', y: 1.12 },
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* Input Controls */}
+      <div className="lg:col-span-5 rounded-xl border border-violet-200 bg-white p-6 space-y-5">
+        <div>
+          <h2 className="font-display text-lg font-bold text-slate-950">Equation Solver</h2>
+          <p className="text-xs text-slate-500">
+            Compute exact symbolic roots, complex conjugates, or Gaussian elimination steps.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-violet-50 p-1">
+          {(
+            [
+              { id: 'linear', label: 'Linear' },
+              { id: 'quadratic', label: 'Quadratic' },
+              { id: 'polynomial', label: 'Polynomial' },
+              { id: 'system', label: 'Systems' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setMode(tab.id)}
+              className={`rounded-md py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                mode === tab.id ? 'bg-white text-violet-900 shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {mode === 'linear' && (
+          <div className="space-y-4">
+            <div className="text-xs font-medium text-slate-600">
+              Form: <span className="font-mono">a·x + b = c·x + d</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: 'a', val: linA, set: setLinA },
+                { label: 'b', val: linB, set: setLinB },
+                { label: 'c', val: linC, set: setLinC },
+                { label: 'd', val: linD, set: setLinD },
+              ].map((f) => (
+                <div key={f.label}>
+                  <label className="block font-mono text-xs text-slate-600">{f.label}</label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={f.val}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      f.set(Number.isFinite(v) ? v : 0);
+                    }}
+                    className="mt-1 w-full rounded-lg border border-violet-200 px-3 py-2 font-mono text-sm"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {mode === 'quadratic' && (
+          <div className="space-y-4">
+            <div className="text-xs font-medium text-slate-600">
+              Form: <span className="font-mono">a·x² + b·x + c = 0</span>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { label: 'a', val: quadA, set: setQuadA },
+                { label: 'b', val: quadB, set: setQuadB },
+                { label: 'c', val: quadC, set: setQuadC },
+              ].map((f) => (
+                <div key={f.label}>
+                  <label className="block font-mono text-xs text-slate-600">{f.label}</label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={f.val}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      f.set(Number.isFinite(v) ? v : 0);
+                    }}
+                    className="mt-1 w-full rounded-lg border border-violet-200 px-3 py-2 font-mono text-sm"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuadA(1);
+                  setQuadB(-5);
+                  setQuadC(6);
+                  setError(null);
+                  setSolution(solveQuadraticEquation(1, -5, 6));
+                }}
+                className="rounded border border-violet-200 px-2.5 py-1 text-[11px] font-medium text-violet-800 hover:bg-violet-50 cursor-pointer"
+              >
+                Real Roots (x²−5x+6)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuadA(1);
+                  setQuadB(2);
+                  setQuadC(5);
