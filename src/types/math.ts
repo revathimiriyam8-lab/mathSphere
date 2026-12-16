@@ -70,3 +70,74 @@ export interface GraphEquationItem {
   lineStyle: 'solid' | 'dash' | 'dot';
   tMin?: number;
   tMax?: number;
+}
+
+export interface GraphParameterItem {
+  name: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+}
+
+export interface SavedGraph {
+  id: string;
+  userId: string;
+  title: string;
+  equations: GraphEquationItem[];
+  parameters: GraphParameterItem[];
+  xRange: [number, number];
+  yRange: [number, number];
+  collectionId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StudyCollection {
+  id: string;
+  userId: string;
+  name: string;
+  description: string;
+  subject: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StudyNote {
+  id: string;
+  userId: string;
+  title: string;
+  content: string;
+  latexFormula?: string;
+  topicId?: string;
+  collectionId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuizAttempt {
+  topicId: string;
+  score: number;
+  total: number;
+  completedAt: string;
+}
+
+export interface LearningProgress {
+  userId: string;
+  completedTopicIds: string[];
+  solvedProblemIds: string[];
+  quizAttempts: QuizAttempt[];
+  updatedAt: string;
+}
+
+export interface ProjectExportBundle {
+  format: 'mathsphere-project-v1' | 'mathsphere-backup-v1';
+  exportedAt: string;
+  collection?: StudyCollection;
+  collections?: Omit<StudyCollection, 'userId'>[];
+  calculations: Omit<CalculationRecord, 'userId'>[];
+  graphs: Omit<SavedGraph, 'userId'>[];
+  notes: Omit<StudyNote, 'userId'>[];
+  learningProgress?: Omit<LearningProgress, 'userId'>;
+  preferences?: UserPreferences;
+}
