@@ -453,3 +453,230 @@ export function solveLinearEquation(a: number, b: number, c: number, d: number):
   ];
 
   if (Math.abs(coeff) < 1e-12) {
+    if (Math.abs(rhs) < 1e-12) {
+      steps.push({
+        title: 'Identity Detected',
+        latex: `0 = 0`,
+        explanation: 'Both sides are identical for every real number x.',
+      });
+      return {
+        kind: 'infinite',
+        summary: 'Infinitely many solutions (x ∈ ℝ)',
+        roots: ['All real numbers (ℝ)'],
+        latexResult: 'x \\in \\mathbb{R}',
+        steps,
+      };
+    }
+    steps.push({
+      title: 'Contradiction Detected',
+      latex: `0 = ${formatNumber(rhs)}`,
+      explanation: 'No value of x can satisfy this contradiction.',
+    });
+    return {
+      kind: 'none',
+      summary: 'No solution (contradiction)',
+      roots: [],
+      latexResult: '\\varnothing \\text{ (No solution)}',
+      steps,
+    };
+  }
+
+  const root = rhs / coeff;
+  const frac = tryExactRational(root);
+  const exactDisplay = frac && !Number.isInteger(root) ? `${frac} (${formatNumber(root)})` : formatNumber(root);
+
+  steps.push({
+    title: 'Divide by Coefficient',
+    latex: `x = \\frac{${formatNumber(rhs)}}{${formatNumber(coeff)}} = ${frac ?? formatNumber(root)}`,
+    explanation: `Divide both sides by ${formatNumber(coeff)}.`,
+  });
+
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = -40; i <= 40; i++) {
+    const x = root + i * 0.25;
+    xs.push(x);
+    ys.push(coeff * x - rhs);
+  }
+
+  return {
+    kind: 'exact',
+    summary: `Exact solution: x = ${exactDisplay}`,
+    roots: [exactDisplay],
+    numericRoots: [root],
+    latexResult: `x = ${frac ?? formatNumber(root)}`,
+    steps,
+    plotData: { x: xs, y: ys, rootPoints: [{ x: root, y: 0 }] },
+  };
+}
+
+export function solveQuadraticEquation(a: number, b: number, c: number): EquationSolution {
+  if (Math.abs(a) < 1e-12) {
+    return solveLinearEquation(b, c, 0, 0);
+  }
+
+  const discriminant = b * b - 4 * a * c;
+  const steps: EquationSolution['steps'] = [
+    {
+      title: 'Standard Quadratic Form',
+      latex: `${formatNumber(a)}x^2 + (${formatNumber(b)})x + (${formatNumber(c)}) = 0`,
+      explanation: `Identify coefficients a = ${formatNumber(a)}, b = ${formatNumber(b)}, c = ${formatNumber(c)}.`,
+    },
+    {
+      title: 'Compute Discriminant',
+      latex: `\\Delta = b^2 - 4ac = (${formatNumber(b)})^2 - 4(${formatNumber(a)})(${formatNumber(c)}) = ${formatNumber(discriminant)}`,
+      explanation:
+        discriminant > 0
+          ? 'Δ > 0 indicates two distinct real roots.'
+          : Math.abs(discriminant) < 1e-12
+          ? 'Δ = 0 indicates one repeated real root.'
+          : 'Δ < 0 indicates a complex conjugate pair of roots.',
+    },
+  ];
+
+  const vertexX = -b / (2 * a);
+  const span = Math.max(6, Math.sqrt(Math.abs(discriminant)) / Math.abs(a) + 3);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = 0; i <= 120; i++) {
+    const x = vertexX - span + (2 * span * i) / 120;
+    xs.push(x);
+    ys.push(a * x * x + b * x + c);
+  }
+
+  if (discriminant > 1e-12) {
+    const sqrtD = Math.sqrt(discriminant);
+    const x1 = (-b + sqrtD) / (2 * a);
+    const x2 = (-b - sqrtD) / (2 * a);
+    const isExactSqrt = Math.abs(sqrtD - Math.round(sqrtD)) < 1e-11;
+
+    steps.push({
+      title: 'Apply Quadratic Formula',
+      latex: `x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a} = \\frac{${formatNumber(-b)} \\pm \\sqrt{${formatNumber(discriminant)}}}{${formatNumber(2 * a)}}`,
+      explanation: isExactSqrt
+        ? 'The discriminant is a perfect square, yielding exact rational roots.'
+        : 'Roots computed using the exact radical expression and floating-point evaluation.',
+    });
+
+    const f1 = tryExactRational(x1);
+    const f2 = tryExactRational(x2);
+    const r1 = f1 && isExactSqrt ? f1 : formatNumber(x1);
+    const r2 = f2 && isExactSqrt ? f2 : formatNumber(x2);
+
+    return {
+      kind: isExactSqrt ? 'exact' : 'numerical',
+      summary: `Two real roots: x₁ = ${r1}, x₂ = ${r2}`,
+      roots: [r1, r2],
+      numericRoots: [x1, x2],
+      latexResult: `x_1 = ${r1},\\quad x_2 = ${r2}`,
+      steps,
+      plotData: {
+        x: xs,
+        y: ys,
+        rootPoints: [
+          { x: x1, y: 0 },
+          { x: x2, y: 0 },
+        ],
+      },
+    };
+  }
+
+  if (Math.abs(discriminant) <= 1e-12) {
+    const x0 = -b / (2 * a);
+    const frac = tryExactRational(x0);
+    steps.push({
+      title: 'Repeated Root',
+      latex: `x = \\frac{-b}{2a} = ${frac ?? formatNumber(x0)}`,
+      explanation: 'Vertex lies directly on the x-axis.',
+    });
+    return {
+      kind: 'exact',
+      summary: `Repeated real root: x = ${frac ?? formatNumber(x0)}`,
+      roots: [frac ?? formatNumber(x0)],
+      numericRoots: [x0],
+      latexResult: `x = ${frac ?? formatNumber(x0)}`,
+      steps,
+      plotData: { x: xs, y: ys, rootPoints: [{ x: x0, y: 0 }] },
+    };
+  }
+
+  const realPart = -b / (2 * a);
+  const imagPart = Math.sqrt(-discriminant) / (2 * a);
+  const c1 = formatComplex({ re: realPart, im: imagPart });
+  const c2 = formatComplex({ re: realPart, im: -imagPart });
+
+  steps.push({
+    title: 'Complex Conjugate Roots',
+    latex: `x = ${formatNumber(realPart)} \\pm ${formatNumber(Math.abs(imagPart))}i`,
+    explanation: 'Since Δ < 0, √Δ is imaginary and the parabola does not cross the real x-axis.',
+  });
+
+  return {
+    kind: 'numerical',
+    summary: `Two complex roots: x₁ = ${c1}, x₂ = ${c2}`,
+    roots: [c1, c2],
+    latexResult: `x = ${formatNumber(realPart)} \\pm ${formatNumber(Math.abs(imagPart))}i`,
+    steps,
+    plotData: { x: xs, y: ys, rootPoints: [] },
+  };
+}
+
+export function solvePolynomialCoefficients(coeffsDesc: number[]): EquationSolution {
+  const coeffs = [...coeffsDesc];
+  while (coeffs.length > 1 && Math.abs(coeffs[0]) < 1e-12) {
+    coeffs.shift();
+  }
+  const degree = coeffs.length - 1;
+  if (degree <= 0) {
+    return {
+      kind: Math.abs(coeffs[0]) < 1e-12 ? 'infinite' : 'none',
+      summary: Math.abs(coeffs[0]) < 1e-12 ? 'Identity 0 = 0' : 'Constant contradiction',
+      roots: [],
+      latexResult: Math.abs(coeffs[0]) < 1e-12 ? 'x \\in \\mathbb{R}' : '\\varnothing',
+      steps: [],
+    };
+  }
+  if (degree === 1) return solveLinearEquation(coeffs[0], coeffs[1], 0, 0);
+  if (degree === 2) return solveQuadraticEquation(coeffs[0], coeffs[1], coeffs[2]);
+  if (degree > 6) {
+    throw new Error('Polynomial solver supports up to degree 6 for numerical stability.');
+  }
+
+  const lead = coeffs[0];
+  const monic = coeffs.map((c) => c / lead);
+
+  const evalPolyC = (z: { re: number; im: number }) => {
+    let re = 1;
+    let im = 0;
+    for (let i = 1; i < monic.length; i++) {
+      const nRe = re * z.re - im * z.im + monic[i];
+      const nIm = re * z.im + im * z.re;
+      re = nRe;
+      im = nIm;
+    }
+    return { re, im };
+  };
+
+  let roots: { re: number; im: number }[] = [];
+  const radius = 1 + Math.max(...monic.slice(1).map((v) => Math.abs(v)), 1) * 0.25;
+  for (let k = 0; k < degree; k++) {
+    const angle = (2 * Math.PI * k) / degree + 0.13;
+    roots.push({ re: radius * Math.cos(angle), im: radius * Math.sin(angle) });
+  }
+
+  for (let iter = 0; iter < 150; iter++) {
+    let maxDelta = 0;
+    const nextRoots = [...roots];
+    for (let i = 0; i < degree; i++) {
+      const pz = evalPolyC(roots[i]);
+      let denRe = 1;
+      let denIm = 0;
+      for (let j = 0; j < degree; j++) {
+        if (i === j) continue;
+        const dRe = roots[i].re - roots[j].re;
+        const dIm = roots[i].im - roots[j].im;
+        const nRe = denRe * dRe - denIm * dIm;
+        const nIm = denRe * dIm + denIm * dRe;
+        denRe = nRe;
+        denIm = nIm;
+      }
