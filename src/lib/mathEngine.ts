@@ -1362,3 +1362,230 @@ export interface DescriptiveStatsResult {
   modes: number[];
   min: number;
   max: number;
+  range: number;
+  q1: number;
+  q3: number;
+  iqr: number;
+  sampleVariance: number;
+  populationVariance: number;
+  sampleStdDev: number;
+  populationStdDev: number;
+}
+
+function percentileSorted(sorted: number[], p: number): number {
+  const idx = (sorted.length - 1) * p;
+  const lo = Math.floor(idx);
+  const hi = Math.ceil(idx);
+  if (lo === hi) return sorted[lo];
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+}
+
+export function computeDescriptiveStats(values: number[]): DescriptiveStatsResult {
+  if (values.length === 0) throw new Error('Dataset cannot be empty.');
+  const sorted = [...values].sort((a, b) => a - b);
+  const n = sorted.length;
+  const sum = sorted.reduce((a, b) => a + b, 0);
+  const mean = sum / n;
+  const median = percentileSorted(sorted, 0.5);
+  const q1 = percentileSorted(sorted, 0.25);
+  const q3 = percentileSorted(sorted, 0.75);
+
+  const freq = new Map<number, number>();
+  let maxFreq = 0;
+  for (const v of sorted) {
+    const f = (freq.get(v) ?? 0) + 1;
+    freq.set(v, f);
+    if (f > maxFreq) maxFreq = f;
+  }
+  const modes = maxFreq > 1 ? Array.from(freq.entries()).filter(([, f]) => f === maxFreq).map(([v]) => v) : [];
+
+  const sqDiffs = sorted.reduce((acc, v) => acc + (v - mean) ** 2, 0);
+  const populationVariance = sqDiffs / n;
+  const sampleVariance = n > 1 ? sqDiffs / (n - 1) : 0;
+
+  return {
+    count: n,
+    sum,
+    mean,
+    median,
+    modes,
+    min: sorted[0],
+    max: sorted[n - 1],
+    range: sorted[n - 1] - sorted[0],
+    q1,
+    q3,
+    iqr: q3 - q1,
+    sampleVariance,
+    populationVariance,
+    sampleStdDev: Math.sqrt(sampleVariance),
+    populationStdDev: Math.sqrt(populationVariance),
+  };
+}
+
+export function normalPDF(x: number, mu: number, sigma: number): number {
+  const z = (x - mu) / sigma;
+  return Math.exp(-0.5 * z * z) / (sigma * Math.sqrt(2 * Math.PI));
+}
+
+export function normalCDF(x: number, mu: number, sigma: number): number {
+  const z = (x - mu) / (sigma * Math.SQRT2);
+  const t = 1 / (1 + 0.3275911 * Math.abs(z));
+  const poly =
+    t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+  const erf = 1 - poly * Math.exp(-z * z);
+  return 0.5 * (1 + (z >= 0 ? erf : -erf));
+}
+
+export function binomialPMF(k: number, n: number, p: number): number {
+  if (k < 0 || k > n) return 0;
+  const comb = Number(math.combinations(n, k));
+  return comb * Math.pow(p, k) * Math.pow(1 - p, n - k);
+}
+
+export function poissonPMF(k: number, lambda: number): number {
+  if (k < 0) return 0;
+  let logFact = 0;
+  for (let i = 2; i <= k; i++) logFact += Math.log(i);
+  return Math.exp(k * Math.log(lambda) - lambda - logFact);
+}
+
+export interface RegressionResult {
+  type: 'linear' | 'quadratic' | 'exponential';
+  equationLatex: string;
+  rSquared: number;
+  predict: (x: number) => number;
+  residuals: { x: number; y: number; yHat: number; residual: number }[];
+}
+
+export function computeRegression(
+  xs: number[],
+  ys: number[],
+  type: 'linear' | 'quadratic' | 'exponential'
+): RegressionResult {
+  if (xs.length !== ys.length || xs.length < 2) {
+    throw new Error('At least 2 matching (x, y) pairs are required for regression.');
+  }
+  const n = xs.length;
+  const meanY = ys.reduce((a, b) => a + b, 0) / n;
+  const ssTot = ys.reduce((a, y) => a + (y - meanY) ** 2, 0) || 1e-12;
+
+  if (type === 'linear') {
+    const meanX = xs.reduce((a, b) => a + b, 0) / n;
+    let num = 0;
+    let den = 0;
+    for (let i = 0; i < n; i++) {
+      num += (xs[i] - meanX) * (ys[i] - meanY);
+      den += (xs[i] - meanX) ** 2;
+    }
+    if (Math.abs(den) < 1e-12) throw new Error('All x values are identical; linear slope is undefined.');
+    const m = num / den;
+    const b = meanY - m * meanX;
+    const predict = (x: number) => m * x + b;
+    const residuals = xs.map((x, i) => {
+      const yHat = predict(x);
+      return { x, y: ys[i], yHat, residual: ys[i] - yHat };
+    });
+    const ssRes = residuals.reduce((acc, r) => acc + r.residual ** 2, 0);
+    return {
+      type: 'linear',
+      equationLatex: `\\hat{y} = ${formatNumber(m, 5)}x ${b >= 0 ? '+' : '-'} ${formatNumber(Math.abs(b), 5)}`,
+      rSquared: Math.max(0, 1 - ssRes / ssTot),
+      predict,
+      residuals,
+    };
+  }
+
+  if (type === 'quadratic') {
+    if (n < 3) throw new Error('Quadratic regression requires at least 3 data points.');
+    let s1 = 0, s2 = 0, s3 = 0, s4 = 0, sy = 0, sxy = 0, sx2y = 0;
+    for (let i = 0; i < n; i++) {
+      const x = xs[i], y = ys[i];
+      s1 += x;
+      s2 += x * x;
+      s3 += x ** 3;
+      s4 += x ** 4;
+      sy += y;
+      sxy += x * y;
+      sx2y += x * x * y;
+    }
+    const M = [
+      [n, s1, s2],
+      [s1, s2, s3],
+      [s2, s3, s4],
+    ];
+    const rhs = [sy, sxy, sx2y];
+    const sol = math.lusolve(M, rhs) as number[][];
+    const c = sol[0][0], b = sol[1][0], a = sol[2][0];
+    const predict = (x: number) => a * x * x + b * x + c;
+    const residuals = xs.map((x, i) => {
+      const yHat = predict(x);
+      return { x, y: ys[i], yHat, residual: ys[i] - yHat };
+    });
+    const ssRes = residuals.reduce((acc, r) => acc + r.residual ** 2, 0);
+    return {
+      type: 'quadratic',
+      equationLatex: `\\hat{y} = ${formatNumber(a, 5)}x^2 ${b >= 0 ? '+' : '-'} ${formatNumber(Math.abs(b), 5)}x ${c >= 0 ? '+' : '-'} ${formatNumber(Math.abs(c), 5)}`,
+      rSquared: Math.max(0, 1 - ssRes / ssTot),
+      predict,
+      residuals,
+    };
+  }
+
+  if (ys.some((y) => y <= 0)) {
+    throw new Error('Exponential regression requires all y values > 0.');
+  }
+  const lnYs = ys.map((y) => Math.log(y));
+  const meanX = xs.reduce((a, b) => a + b, 0) / n;
+  const meanLnY = lnYs.reduce((a, b) => a + b, 0) / n;
+  let num = 0;
+  let den = 0;
+  for (let i = 0; i < n; i++) {
+    num += (xs[i] - meanX) * (lnYs[i] - meanLnY);
+    den += (xs[i] - meanX) ** 2;
+  }
+  if (Math.abs(den) < 1e-12) throw new Error('All x values are identical.');
+  const b = num / den;
+  const a = Math.exp(meanLnY - b * meanX);
+  const predict = (x: number) => a * Math.exp(b * x);
+  const residuals = xs.map((x, i) => {
+    const yHat = predict(x);
+    return { x, y: ys[i], yHat, residual: ys[i] - yHat };
+  });
+  const ssRes = residuals.reduce((acc, r) => acc + r.residual ** 2, 0);
+  return {
+    type: 'exponential',
+    equationLatex: `\\hat{y} = ${formatNumber(a, 5)}\\,e^{${formatNumber(b, 5)}x}`,
+    rSquared: Math.max(0, 1 - ssRes / ssTot),
+    predict,
+    residuals,
+  };
+}
+
+export function checkMathAnswerEquivalence(userInput: string, acceptedAnswers: string[]): boolean {
+  const cleanUser = userInput.trim().toLowerCase().replace(/\s+/g, '');
+  if (!cleanUser) return false;
+  if (acceptedAnswers.some((acc) => acc.toLowerCase().replace(/\s+/g, '') === cleanUser)) {
+    return true;
+  }
+  try {
+    const userRes = evaluateScientificExpression(userInput, 'RAD', 10);
+    if (typeof userRes.numericValue !== 'number' || !Number.isFinite(userRes.numericValue)) {
+      return false;
+    }
+    const uVal = userRes.numericValue;
+    return acceptedAnswers.some((acc) => {
+      try {
+        const accRes = evaluateScientificExpression(acc, 'RAD', 10);
+        return (
+          typeof accRes.numericValue === 'number' &&
+          Number.isFinite(accRes.numericValue) &&
+          Math.abs(uVal - accRes.numericValue) < 1e-6
+        );
+      } catch {
+        return false;
+      }
+    });
+  } catch {
+    return false;
+  }
+}
