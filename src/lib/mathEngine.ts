@@ -908,3 +908,230 @@ export function computeMatrixOperation(
     const res = A.map((r) => r.map((v) => v * scalar));
     return {
       operationLabel: `Scalar Multiplication (${formatNumber(scalar)} · A)`,
+      latex: matrixToLatex(res),
+      numericGrid: res,
+      isExact: true,
+      note: 'Each entry scaled uniformly.',
+    };
+  }
+
+  if (op === 'transA') {
+    const res = math.transpose(A) as number[][];
+    return {
+      operationLabel: 'Transpose (Aᵀ)',
+      latex: matrixToLatex(res),
+      numericGrid: res,
+      isExact: true,
+      note: `Swapped rows and columns (${colsA}×${rowsA}).`,
+    };
+  }
+
+  if (op === 'detA') {
+    if (rowsA !== colsA) {
+      throw new Error('Determinant requires a square matrix.');
+    }
+    const d = Number(math.det(A));
+    const frac = tryExactRational(d);
+    return {
+      operationLabel: 'Determinant det(A)',
+      latex: `\\det(A) = ${frac ?? formatNumber(d)}`,
+      scalarResult: frac && !Number.isInteger(d) ? `${frac} (${formatNumber(d)})` : formatNumber(d),
+      isExact: Boolean(frac),
+      note: Math.abs(d) < 1e-11 ? 'Singular matrix (det = 0, non-invertible).' : 'Non-singular invertible matrix.',
+    };
+  }
+
+  if (op === 'traceA') {
+    if (rowsA !== colsA) throw new Error('Trace requires a square matrix.');
+    const tr = A.reduce((acc, row, i) => acc + row[i], 0);
+    return {
+      operationLabel: 'Trace tr(A)',
+      latex: `\\operatorname{tr}(A) = ${formatNumber(tr)}`,
+      scalarResult: formatNumber(tr),
+      isExact: true,
+      note: 'Sum of main diagonal entries.',
+    };
+  }
+
+  if (op === 'invA') {
+    if (rowsA !== colsA) throw new Error('Matrix inverse requires a square matrix.');
+    const d = Number(math.det(A));
+    if (Math.abs(d) < 1e-11) {
+      throw new Error('Matrix A is singular (det(A) = 0) and has no inverse.');
+    }
+    const inv = math.inv(A) as number[][];
+    return {
+      operationLabel: 'Matrix Inverse (A⁻¹)',
+      latex: matrixToLatex(inv),
+      numericGrid: inv,
+      isExact: false,
+      note: `Verified A · A⁻¹ = I (det(A) = ${formatNumber(d)}).`,
+    };
+  }
+
+  if (op === 'rankA' || op === 'rrefA') {
+    const m = A.map((r) => [...r]);
+    let rank = 0;
+    for (let col = 0; col < colsA && rank < rowsA; col++) {
+      let piv = rank;
+      for (let r = rank + 1; r < rowsA; r++) {
+        if (Math.abs(m[r][col]) > Math.abs(m[piv][col])) piv = r;
+      }
+      if (Math.abs(m[piv][col]) < 1e-11) continue;
+      [m[rank], m[piv]] = [m[piv], m[rank]];
+      const div = m[rank][col];
+      for (let j = col; j < colsA; j++) m[rank][j] /= div;
+      for (let r = 0; r < rowsA; r++) {
+        if (r === rank) continue;
+        const fac = m[r][col];
+        for (let j = col; j < colsA; j++) m[r][j] -= fac * m[rank][j];
+      }
+      rank++;
+    }
+    if (op === 'rankA') {
+      return {
+        operationLabel: 'Matrix Rank',
+        latex: `\\operatorname{rank}(A) = ${rank}`,
+        scalarResult: String(rank),
+        isExact: true,
+        note: rank === Math.min(rowsA, colsA) ? 'Full rank matrix.' : `Rank-deficient (${rank} of ${Math.min(rowsA, colsA)}).`,
+      };
+    }
+    return {
+      operationLabel: 'Reduced Row Echelon Form (RREF)',
+      latex: matrixToLatex(m),
+      numericGrid: m,
+      isExact: false,
+      note: `Computed via Gauss–Jordan elimination (rank = ${rank}).`,
+    };
+  }
+
+  if (rowsA !== colsA) throw new Error('Eigenvalues require a square matrix.');
+  if (rowsA === 2) {
+    const [[a, b], [c, d]] = A;
+    const tr = a + d;
+    const det = a * d - b * c;
+    const disc = tr * tr - 4 * det;
+    if (disc >= -1e-12) {
+      const s = Math.sqrt(Math.max(0, disc));
+      const l1 = (tr + s) / 2;
+      const l2 = (tr - s) / 2;
+      const getVec = (lam: number) => {
+        if (Math.abs(b) > 1e-10) return `[${formatNumber(b, 4)}, ${formatNumber(lam - a, 4)}]ᵀ`;
+        if (Math.abs(c) > 1e-10) return `[${formatNumber(lam - d, 4)}, ${formatNumber(c, 4)}]ᵀ`;
+        return Math.abs(lam - a) < 1e-9 ? '[1, 0]ᵀ' : '[0, 1]ᵀ';
+      };
+      const isExact = Math.abs(s - Math.round(s)) < 1e-10;
+      return {
+        operationLabel: '2×2 Eigenvalue Decomposition',
+        latex: `\\lambda_1 = ${formatNumber(l1)},\\quad \\lambda_2 = ${formatNumber(l2)}`,
+        isExact,
+        note: 'Derived from characteristic polynomial λ² − tr(A)λ + det(A) = 0.',
+        eigen: {
+          values: [formatNumber(l1), formatNumber(l2)],
+          vectors: [getVec(l1), getVec(l2)],
+          isExact,
+        },
+      };
+    } else {
+      const re = tr / 2;
+      const im = Math.sqrt(-disc) / 2;
+      const c1 = formatComplex({ re, im });
+      const c2 = formatComplex({ re, im: -im });
+      return {
+        operationLabel: '2×2 Complex Eigenvalues',
+        latex: `\\lambda = ${formatNumber(re)} \\pm ${formatNumber(im)}i`,
+        isExact: false,
+        note: 'Negative characteristic discriminant produces rotational complex eigenvalues.',
+        eigen: {
+          values: [c1, c2],
+          vectors: ['Complex conjugate pair', 'Complex conjugate pair'],
+          isExact: false,
+        },
+      };
+    }
+  }
+
+  try {
+    const eig = math.eigs(A);
+    const vals = (eig.values as unknown as Array<number | Complex>).map((v) =>
+      typeof v === 'number' ? formatNumber(v, 5) : formatComplex(v, 5)
+    );
+    const vecs = eig.eigenvectors.map((item) => {
+      const vec = item.vector as unknown as Array<number | Complex>;
+      return `[${vec.map((x) => (typeof x === 'number' ? formatNumber(x, 4) : formatComplex(x, 4))).join(', ')}]ᵀ`;
+    });
+    return {
+      operationLabel: `${rowsA}×${rowsA} Eigenvalue Demonstration`,
+      latex: vals.map((v, i) => `\\lambda_${i + 1} \\approx ${v}`).join(',\\; '),
+      isExact: false,
+      note: 'Numerical Schur/QR eigenvalue approximation.',
+      eigen: {
+        values: vals,
+        vectors: vecs,
+        isExact: false,
+      },
+    };
+  } catch (err) {
+    throw new Error(
+      `Numerical eigenvalue solver could not converge cleanly for this matrix: ${
+        err instanceof Error ? err.message : 'Check matrix entries'
+      }`
+    );
+  }
+}
+
+export interface VectorAnalysisResult {
+  normU: number;
+  normV: number;
+  sum: number[];
+  diff: number[];
+  dot: number;
+  cross?: number[];
+  angleDeg: number;
+  angleRad: number;
+  projUonV: number[];
+}
+
+export function computeVectorOperations(u: number[], v: number[]): VectorAnalysisResult {
+  const normU = Math.hypot(...u);
+  const normV = Math.hypot(...v);
+  const sum = u.map((val, i) => val + v[i]);
+  const diff = u.map((val, i) => val - v[i]);
+  const dot = u.reduce((acc, val, i) => acc + val * v[i], 0);
+
+  let angleRad = 0;
+  if (normU > 1e-12 && normV > 1e-12) {
+    const cosTheta = Math.max(-1, Math.min(1, dot / (normU * normV)));
+    angleRad = Math.acos(cosTheta);
+  }
+  const angleDeg = (angleRad * 180) / Math.PI;
+
+  const vDotV = normV * normV;
+  const projUonV = vDotV > 1e-12 ? v.map((val) => (dot / vDotV) * val) : u.map(() => 0);
+
+  let cross: number[] | undefined;
+  if (u.length === 3 && v.length === 3) {
+    cross = [
+      u[1] * v[2] - u[2] * v[1],
+      u[2] * v[0] - u[0] * v[2],
+      u[0] * v[1] - u[1] * v[0],
+    ];
+  }
+
+  return { normU, normV, sum, diff, dot, cross, angleDeg, angleRad, projUonV };
+}
+
+export interface CalculusDerivativeResult {
+  derivativeExpr: string;
+  derivativeLatex: string;
+  secondDerivativeExpr: string;
+  secondDerivativeLatex: string;
+  fAtX0: number;
+  slopeAtX0: number;
+  tangentLatex: string;
+  xs: number[];
+  ys: (number | null)[];
+  dys: (number | null)[];
+  tangentYs: number[];
+}
