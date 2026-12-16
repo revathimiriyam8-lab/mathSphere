@@ -100,3 +100,104 @@ export const LEARNING_TOPICS: LearningTopic[] = [
         correctIndex: 1,
         explanation: 'The axis of symmetry is x = -b / (2a) = 12 / 6 = 2.',
       },
+    ],
+  },
+  {
+    id: 'trig-harmonics',
+    category: 'Trigonometry',
+    title: 'Harmonic Oscillations & Polar Curves',
+    summary: 'Relate amplitude, angular frequency, phase shift, and polar rose symmetry.',
+    readTime: '7 min study',
+    explanation: [
+      'Sinusoidal functions f(x) = A sin(ωx + φ) model periodic phenomena from acoustic waves to alternating currents. Amplitude |A| controls peak height while period T = 2π / |ω| governs cycle length.',
+      'In polar coordinates r(θ) = a cos(kθ), integer frequencies k produce rose curves with k petals when k is odd and 2k petals when k is even.',
+    ],
+    keyFormulaLatex: 'f(x) = A\\sin(\\omega x + \\phi),\\quad T = \\frac{2\\pi}{|\\omega|}',
+    workedExample: {
+      problem: 'Compare f(x) = 2 cos(3x) and its polar counterpart r(θ) = 2 cos(3θ).',
+      steps: [
+        'In Cartesian coordinates, 2 cos(3x) has amplitude 2 and period 2π/3.',
+        'In Polar coordinates, r(θ) = 2 cos(3θ) traces a 3-petaled rose of radius 2 as θ runs from 0 to π.',
+      ],
+      answerLatex: 'T = \\frac{2\\pi}{3},\\quad \\text{Petals} = 3',
+      tryInModule: 'graphing',
+      presetExpr: '2 * cos(3 * x)',
+    },
+    practiceProblems: [
+      {
+        id: 'prob-trig-1',
+        question: 'Evaluate sin(30°) as an exact decimal.',
+        hint: '30° corresponds to π/6 radians on the unit circle.',
+        acceptedAnswers: ['0.5', '1/2'],
+        solutionExplanation: 'sin(30°) = 1/2 = 0.5.',
+      },
+    ],
+    quiz: [
+      {
+        id: 'q-trig-1',
+        prompt: 'How many petals does the polar curve r = cos(4θ) have?',
+        options: ['4 petals', '8 petals', '2 petals', '16 petals'],
+        correctIndex: 1,
+        explanation: 'For r = cos(kθ) with even k, the rose curve has 2k = 8 petals.',
+      },
+    ],
+  },
+  {
+    id: 'linalg-eigen',
+    category: 'Linear Algebra',
+    title: 'Determinants, Inverses & Eigenvalues',
+    summary: 'Understand matrix invertibility, area scaling, and invariant eigenvector directions.',
+    readTime: '8 min study',
+    explanation: [
+      'A square matrix A acts as a linear transformation on space. Its determinant det(A) measures the signed scaling factor of area (2D) or volume (3D). If det(A) = 0, space collapses onto a lower dimension and no inverse A⁻¹ exists.',
+      'Eigenvectors v satisfy Av = λv: they keep their direction under transformation A and are simply scaled by the eigenvalue λ, found via det(A − λI) = 0.',
+    ],
+    keyFormulaLatex: '\\det(A - \\lambda I) = 0 \\implies A\\mathbf{v} = \\lambda\\mathbf{v}',
+    workedExample: {
+      problem: 'Find the eigenvalues of A = [[4, 1], [2, 3]].',
+      steps: [
+        'Trace tr(A) = 4 + 3 = 7, Determinant det(A) = 12 − 2 = 10.',
+        'Characteristic equation: λ² − 7λ + 10 = (λ − 5)(λ − 2) = 0.',
+        'Eigenvalues are λ₁ = 5 and λ₂ = 2.',
+      ],
+      answerLatex: '\\lambda_1 = 5,\\quad \\lambda_2 = 2',
+      tryInModule: 'linear-algebra',
+    },
+    practiceProblems: [
+      {
+        id: 'prob-la-1',
+        question: 'Compute the determinant of [[5, 2], [3, 4]].',
+        hint: 'Use ad − bc.',
+        acceptedAnswers: ['14'],
+        solutionExplanation: 'det = (5)(4) − (2)(3) = 20 − 6 = 14.',
+      },
+    ],
+    quiz: [
+      {
+        id: 'q-la-1',
+        prompt: 'When does a square matrix A fail to have an inverse A⁻¹?',
+        options: [
+          'When all entries are negative',
+          'When det(A) = 0',
+          'When trace(A) = 1',
+          'When A is symmetric',
+        ],
+        correctIndex: 1,
+        explanation: 'A square matrix is invertible if and only if its determinant is nonzero.',
+      },
+    ],
+  },
+  {
+    id: 'calc-derivatives',
+    category: 'Calculus',
+    title: 'Derivatives & Tangent Line Approximations',
+    summary: 'Connect instantaneous rates of change, local linearization, and critical points.',
+    readTime: '7 min study',
+    explanation: [
+      'The derivative f′(x) measures the instantaneous slope of y = f(x) as the secant interval h approaches 0. Geometrically, it defines the tangent line y = f(x₀) + f′(x₀)(x − x₀).',
+      'Where f′(x) = 0, the tangent is horizontal—marking candidate local maxima, minima, or inflection points verified by the second derivative f″(x).',
+    ],
+    keyFormulaLatex: "f'(x_0) = \\lim_{h\\to 0}\\frac{f(x_0+h)-f(x_0)}{h}",
+    workedExample: {
+      problem: 'Find the tangent line to f(x) = x³ − 3x at x₀ = 2.',
+      steps: [
