@@ -127,3 +127,132 @@ export const authService = {
       throw new Error('Incorrect password for this local account.');
     }
     const session = await this.createSession(
+      user.id,
+      user.preferences.sessionTimeoutMinutes ?? DEFAULT_SESSION_TIMEOUT_MINUTES
+    );
+    return { user, session };
+  },
+
+  async loginAsDemo(): Promise<{ user: LocalUser; session: LocalSession }> {
+    const user = await this.ensureDemoUser();
+    const session = await this.createSession(
+      user.id,
+      user.preferences.sessionTimeoutMinutes ?? DEFAULT_SESSION_TIMEOUT_MINUTES
+    );
+    return { user, session };
+  },
+
+  async createSession(
+    userId: string,
+    timeoutMinutes = DEFAULT_SESSION_TIMEOUT_MINUTES
+  ): Promise<LocalSession> {
+    const nowMs = Date.now();
+    const ttlMs = Math.max(1, timeoutMinutes) * 60_000;
+    const now = new Date(nowMs).toISOString();
+    const expiresAt = new Date(nowMs + ttlMs).toISOString();
+    const session: LocalSession = {
+      id: `sess_${crypto.randomUUID()}`,
+      userId,
+      deviceLabel: getDeviceLabel(),
+      createdAt: now,
+      lastActiveAt: now,
+      expiresAt,
+    };
+    await dbService.saveSession(session);
+    localStorage.setItem(ACTIVE_SESSION_KEY, session.id);
+    return session;
+  },
+
+  async restoreSession(): Promise<SessionRestoreResult> {
+    const sessionId = localStorage.getItem(ACTIVE_SESSION_KEY);
+    if (!sessionId) return { status: 'none' };
+
+    const session = await dbService.getSession(sessionId);
+    if (!session) {
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
+      return { status: 'none' };
+    }
+
+    if (isSessionExpired(session)) {
+      await dbService.deleteSession(session.id);
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
+      return { status: 'expired' };
+    }
+
+    const user = await dbService.getUserById(session.userId);
+    if (!user) {
+      await dbService.deleteSession(session.id);
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
+      return { status: 'none' };
+    }
+
+    const timeoutMin = user.preferences.sessionTimeoutMinutes ?? DEFAULT_SESSION_TIMEOUT_MINUTES;
+    const fallbackExpiresAt = new Date(Date.now() + timeoutMin * 60_000).toISOString();
+    const updatedSession: LocalSession = {
+      ...session,
+      lastActiveAt: new Date().toISOString(),
+      expiresAt: session.expiresAt || fallbackExpiresAt,
+    };
+    await dbService.saveSession(updatedSession);
+    return { status: 'valid', user, session: updatedSession };
+  },
+
+  async refreshSessionExpiry(sessionId: string, timeoutMinutes: number): Promise<LocalSession | null> {
+    const session = await dbService.getSession(sessionId);
+    if (!session) return null;
+    const updated: LocalSession = {
+      ...session,
+      lastActiveAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + Math.max(1, timeoutMinutes) * 60_000).toISOString(),
+    };
+    await dbService.saveSession(updated);
+    return updated;
+  },
+
+  async logout(): Promise<void> {
+    const sessionId = localStorage.getItem(ACTIVE_SESSION_KEY);
+    if (sessionId) {
+      await dbService.deleteSession(sessionId);
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
+    }
+  },
+
+  async getCurrentSessionId(): Promise<string | null> {
+    return localStorage.getItem(ACTIVE_SESSION_KEY);
+  },
+
+  async revokeSession(sessionId: string): Promise<boolean> {
+    const activeId = localStorage.getItem(ACTIVE_SESSION_KEY);
+    await dbService.deleteSession(sessionId);
+    if (activeId === sessionId) {
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
+      return true;
+    }
+    return false;
+  },
+
+  async revokeOtherSessions(userId: string, keepSessionId: string): Promise<void> {
+    await dbService.deleteOtherSessions(userId, keepSessionId);
+  },
+
+  async updateUser(user: LocalUser): Promise<LocalUser> {
+    await dbService.saveUser(user);
+    return user;
+  },
+
+  async changePassword(user: LocalUser, currentPassword: string, newPassword: string): Promise<LocalUser> {
+    const currentHash = await hashPassword(currentPassword);
+    if (currentHash !== user.passwordHash) {
+      throw new Error('Current password does not match.');
+    }
+    if (newPassword.length < 6) {
+      throw new Error('New password must be at least 6 characters.');
+    }
+    const updated: LocalUser = {
+      ...user,
+      passwordHash: await hashPassword(newPassword),
+    };
+    await dbService.saveUser(updated);
+    return updated;
+  },
+};
