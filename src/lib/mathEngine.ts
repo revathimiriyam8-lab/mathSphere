@@ -680,3 +680,231 @@ export function solvePolynomialCoefficients(coeffsDesc: number[]): EquationSolut
         denRe = nRe;
         denIm = nIm;
       }
+      const denomMag2 = denRe * denRe + denIm * denIm || 1e-18;
+      const qRe = (pz.re * denRe + pz.im * denIm) / denomMag2;
+      const qIm = (pz.im * denRe - pz.re * denIm) / denomMag2;
+      nextRoots[i] = { re: roots[i].re - qRe, im: roots[i].im - qIm };
+      maxDelta = Math.max(maxDelta, Math.hypot(qRe, qIm));
+    }
+    roots = nextRoots;
+    if (maxDelta < 1e-11) break;
+  }
+
+  const realRoots: number[] = [];
+  const formattedRoots = roots.map((r) => {
+    if (Math.abs(r.im) < 1e-6) {
+      realRoots.push(r.re);
+      return formatNumber(r.re, 6);
+    }
+    return formatComplex(r, 6);
+  });
+
+  const minX = realRoots.length ? Math.min(...realRoots) - 3 : -5;
+  const maxX = realRoots.length ? Math.max(...realRoots) + 3 : 5;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = 0; i <= 140; i++) {
+    const x = minX + ((maxX - minX) * i) / 140;
+    xs.push(x);
+    let y = 0;
+    for (let k = 0; k < coeffs.length; k++) {
+      y = y * x + coeffs[k];
+    }
+    ys.push(y);
+  }
+
+  const polyTerms = coeffs
+    .map((c, idx) => {
+      const p = degree - idx;
+      if (Math.abs(c) < 1e-12) return '';
+      const coeffStr = formatNumber(c);
+      if (p === 0) return `${c >= 0 && idx > 0 ? '+' : ''}${coeffStr}`;
+      if (p === 1) return `${c >= 0 && idx > 0 ? '+' : ''}${coeffStr}x`;
+      return `${c >= 0 && idx > 0 ? '+' : ''}${coeffStr}x^${p}`;
+    })
+    .filter(Boolean)
+    .join(' ');
+
+  return {
+    kind: 'numerical',
+    summary: `Degree-${degree} polynomial solved numerically (${realRoots.length} real, ${degree - realRoots.length} complex)`,
+    roots: formattedRoots,
+    numericRoots: realRoots,
+    latexResult: formattedRoots.map((r, i) => `x_${i + 1} \\approx ${r}`).join(',\\; '),
+    steps: [
+      {
+        title: 'Normalized Monic Polynomial',
+        latex: `${polyTerms} = 0`,
+        explanation: `Divided by leading coefficient ${formatNumber(lead)} to prepare for Durand–Kerner complex root iteration.`,
+      },
+      {
+        title: 'Simultaneous Root Convergence',
+        latex: formattedRoots.map((r, i) => `x_${i + 1} \\approx ${r}`).join(',\\quad '),
+        explanation: 'All real and complex conjugate roots converged to < 10⁻¹¹ tolerance.',
+      },
+    ],
+    plotData: {
+      x: xs,
+      y: ys,
+      rootPoints: realRoots.map((x) => ({ x, y: 0 })),
+    },
+  };
+}
+
+export function solveLinearSystem(matrixA: number[][], vectorB: number[]): EquationSolution {
+  const n = matrixA.length;
+  const aug = matrixA.map((row, i) => [...row, vectorB[i]]);
+  const steps: EquationSolution['steps'] = [];
+
+  const formatMat = (m: number[][]) =>
+    `\\begin{bmatrix} ${m.map((r) => r.map((v) => formatNumber(v, 4)).join(' & ')).join(' \\\\ ')} \\end{bmatrix}`;
+
+  steps.push({
+    title: 'Augmented Matrix [A | b]',
+    latex: formatMat(aug),
+    explanation: `Constructed ${n}×${n + 1} augmented matrix from coefficients and constants.`,
+  });
+
+  let rankA = 0;
+  for (let col = 0; col < n; col++) {
+    let pivotRow = rankA;
+    for (let r = rankA + 1; r < n; r++) {
+      if (Math.abs(aug[r][col]) > Math.abs(aug[pivotRow][col])) {
+        pivotRow = r;
+      }
+    }
+    if (Math.abs(aug[pivotRow][col]) < 1e-11) continue;
+
+    if (pivotRow !== rankA) {
+      [aug[rankA], aug[pivotRow]] = [aug[pivotRow], aug[rankA]];
+    }
+
+    const pivotVal = aug[rankA][col];
+    for (let j = col; j <= n; j++) {
+      aug[rankA][j] /= pivotVal;
+    }
+
+    for (let r = 0; r < n; r++) {
+      if (r === rankA) continue;
+      const factor = aug[r][col];
+      if (Math.abs(factor) > 1e-12) {
+        for (let j = col; j <= n; j++) {
+          aug[r][j] -= factor * aug[rankA][j];
+        }
+      }
+    }
+    rankA++;
+  }
+
+  steps.push({
+    title: 'Reduced Row Echelon Form (RREF)',
+    latex: formatMat(aug),
+    explanation: 'Applied Gauss–Jordan elimination with partial pivoting.',
+  });
+
+  for (let r = 0; r < n; r++) {
+    const allZeroA = aug[r].slice(0, n).every((v) => Math.abs(v) < 1e-9);
+    if (allZeroA && Math.abs(aug[r][n]) > 1e-9) {
+      return {
+        kind: 'none',
+        summary: 'Inconsistent system: No solution exists.',
+        roots: [],
+        latexResult: '\\varnothing \\text{ (Inconsistent)}',
+        steps,
+      };
+    }
+  }
+
+  if (rankA < n) {
+    return {
+      kind: 'infinite',
+      summary: `Underdetermined system (rank ${rankA} < ${n}): Infinitely many solutions.`,
+      roots: ['Infinite solution family'],
+      latexResult: `\\text{rank}(A) = ${rankA} < ${n}`,
+      steps,
+    };
+  }
+
+  const varNames = ['x', 'y', 'z', 'w'];
+  const solutions = aug.map((row, i) => {
+    const val = row[n];
+    const frac = tryExactRational(val);
+    return {
+      label: varNames[i] ?? `x_${i + 1}`,
+      val,
+      display: frac && !Number.isInteger(val) ? `${frac} (${formatNumber(val)})` : formatNumber(val),
+      tex: frac ?? formatNumber(val),
+    };
+  });
+
+  return {
+    kind: 'exact',
+    summary: `Unique solution: ${solutions.map((s) => `${s.label} = ${s.display}`).join(', ')}`,
+    roots: solutions.map((s) => `${s.label} = ${s.display}`),
+    numericRoots: solutions.map((s) => s.val),
+    latexResult: solutions.map((s) => `${s.label} = ${s.tex}`).join(',\\quad '),
+    steps,
+  };
+}
+
+export interface MatrixAnalysisResult {
+  operationLabel: string;
+  latex: string;
+  numericGrid?: number[][];
+  scalarResult?: string;
+  isExact: boolean;
+  note: string;
+  eigen?: {
+    values: string[];
+    vectors: string[];
+    isExact: boolean;
+  };
+}
+
+export function matrixToLatex(m: number[][]): string {
+  return `\\begin{bmatrix} ${m.map((r) => r.map((v) => formatNumber(v, 5)).join(' & ')).join(' \\\\ ')} \\end{bmatrix}`;
+}
+
+export function computeMatrixOperation(
+  A: number[][],
+  B: number[][],
+  op: 'add' | 'sub' | 'mul' | 'detA' | 'invA' | 'transA' | 'traceA' | 'rankA' | 'rrefA' | 'eigenA' | 'scaleA',
+  scalar = 2
+): MatrixAnalysisResult {
+  const rowsA = A.length;
+  const colsA = A[0]?.length ?? 0;
+  const rowsB = B.length;
+  const colsB = B[0]?.length ?? 0;
+
+  if (op === 'add' || op === 'sub') {
+    if (rowsA !== rowsB || colsA !== colsB) {
+      throw new Error(`Dimension mismatch: A is ${rowsA}×${colsA} and B is ${rowsB}×${colsB}.`);
+    }
+    const res = A.map((r, i) => r.map((v, j) => (op === 'add' ? v + B[i][j] : v - B[i][j])));
+    return {
+      operationLabel: op === 'add' ? 'Matrix Addition (A + B)' : 'Matrix Subtraction (A − B)',
+      latex: matrixToLatex(res),
+      numericGrid: res,
+      isExact: true,
+      note: 'Exact element-wise matrix operation.',
+    };
+  }
+
+  if (op === 'mul') {
+    if (colsA !== rowsB) {
+      throw new Error(`Cannot multiply: columns of A (${colsA}) must equal rows of B (${rowsB}).`);
+    }
+    const res = math.multiply(A, B) as number[][];
+    return {
+      operationLabel: 'Matrix Product (A · B)',
+      latex: matrixToLatex(res),
+      numericGrid: res,
+      isExact: true,
+      note: `Resulting dimension: ${rowsA}×${colsB}.`,
+    };
+  }
+
+  if (op === 'scaleA') {
+    const res = A.map((r) => r.map((v) => v * scalar));
+    return {
+      operationLabel: `Scalar Multiplication (${formatNumber(scalar)} · A)`,
