@@ -252,3 +252,129 @@ export function ScientificCalculator({
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
             {SCIENTIFIC_KEYS.flat().map((key) => (
               <button
+                key={key}
+                type="button"
+                onClick={() => appendToken(key)}
+                className="rounded-lg border border-violet-200 bg-violet-50/50 py-2 font-mono text-xs font-semibold text-indigo-950 hover:bg-violet-100 transition-colors cursor-pointer"
+              >
+                {key}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Standard Keypad */}
+        <div className="grid grid-cols-4 gap-2.5">
+          {STANDARD_KEYS.flat().map((key) => {
+            const isEquals = key === '=';
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => appendToken(key)}
+                className={`rounded-lg py-3 font-mono text-sm font-semibold transition-colors cursor-pointer ${
+                  isEquals
+                    ? 'bg-indigo-600 text-white hover:bg-indigo-700'
+                    : 'border border-slate-200 bg-white text-slate-900 hover:bg-violet-50'
+                }`}
+              >
+                {key}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Save Target */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-violet-100 pt-4">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-600">Save to Collection:</span>
+            <select
+              value={collectionId}
+              onChange={(e) => setCollectionId(e.target.value)}
+              className="rounded-md border border-violet-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+            >
+              <option value="">None (History Only)</option>
+              {collections.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleEvaluate(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-800 cursor-pointer"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>Evaluate &amp; Log</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Contextual Expression History */}
+      <div className="lg:col-span-4 rounded-xl border border-violet-200 bg-white p-5 flex flex-col">
+        <div className="flex items-center justify-between border-b border-violet-100 pb-3">
+          <h3 className="font-display text-base font-semibold text-slate-950">
+            Expression History ({sciHistory.length})
+          </h3>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={sciHistory.length === 0}
+              onClick={() => exportCalculationsAsText(sciHistory, 'Scientific Calculator History')}
+              title="Export TXT"
+              className="rounded-md border border-violet-200 p-1.5 text-slate-600 hover:bg-violet-50 disabled:opacity-40 cursor-pointer"
+            >
+              <FileText className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={sciHistory.length === 0}
+              onClick={() => exportCalculationsAsPDF(sciHistory, 'Scientific Calculator History')}
+              title="Export PDF"
+              className="rounded-md border border-violet-200 p-1.5 text-slate-600 hover:bg-violet-50 disabled:opacity-40 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {sciHistory.length === 0 ? (
+          <div className="py-12 text-center text-xs text-slate-500">
+            Evaluate an expression to store it in IndexedDB history.
+          </div>
+        ) : (
+          <div className="mt-3 divide-y divide-violet-100 overflow-y-auto max-h-[540px]">
+            {sciHistory.map((item) => (
+              <div key={item.id} className="py-3 flex items-start justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setExpression(item.expression)}
+                  className="flex-1 text-left cursor-pointer min-w-0"
+                >
+                  <div className="font-mono text-xs text-slate-600 truncate">{item.expression}</div>
+                  <div className="mt-0.5 font-mono text-sm font-bold text-violet-800 tabular-nums">
+                    = {item.result}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-400">
+                    {item.angleMode || 'RAD'} · {item.isExact ? 'Exact' : 'Numerical Approx.'}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Delete item"
+                  onClick={() => void onDeleteCalculation(item.id)}
+                  className="rounded p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
