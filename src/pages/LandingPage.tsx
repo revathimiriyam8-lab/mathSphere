@@ -224,3 +224,116 @@ export function LandingPage({ currentUser, onNavigate }: LandingPageProps) {
             </a>
             {!currentUser && (
               <button
+                type="button"
+                onClick={() => onNavigate('login')}
+                className="hover:text-violet-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Log In
+              </button>
+            )}
+          </nav>
+
+          <div className="flex items-center gap-3 shrink-0">
+            {!currentUser && (
+              <button
+                type="button"
+                onClick={() => onNavigate('login')}
+                className="md:hidden rounded-lg border border-violet-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-violet-50 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Log In
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigate(currentUser ? 'dashboard' : 'register')}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {currentUser ? 'Open Lab' : 'Get Started'}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section with Interactive Graph Preview */}
+      <section className="relative border-b border-violet-100 bg-math-grid">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-10 px-6 py-16 lg:grid-cols-12 lg:py-20">
+          <div className="flex flex-col justify-center lg:col-span-5">
+            <p className="text-sm font-medium text-violet-700">
+              Mathematical Exploration Lab · Local-First Computation
+            </p>
+            <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl [text-wrap:balance]">
+              Explore Mathematics. Visualize Every Possibility.
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600">
+              An integrated scientific workspace uniting symbolic algebra, multi-curve graphing, matrix decompositions, calculus visualization, and statistical modeling—computed directly in your browser with Math.js, Plotly.js, and KaTeX.
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() => onNavigate(currentUser ? 'workspace' : 'register')}
+                className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-6 py-3 text-sm font-semibold text-white hover:bg-violet-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>{currentUser ? 'Launch Workspace' : 'Get Started Free'}</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate(currentUser ? 'dashboard' : 'login')}
+                className="rounded-lg border border-violet-200 bg-white px-6 py-3 text-sm font-semibold text-indigo-900 hover:bg-violet-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {currentUser ? 'Go to Dashboard' : 'Log In to Workspace'}
+              </button>
+            </div>
+
+            <div className="mt-10 grid grid-cols-3 gap-6 border-t border-violet-200/80 pt-6">
+              <div>
+                <div className="font-mono text-2xl font-bold text-indigo-950 tabular-nums">6 Labs</div>
+                <div className="mt-0.5 text-xs text-slate-500">Integrated math modules</div>
+              </div>
+              <div>
+                <div className="font-mono text-2xl font-bold text-indigo-950 tabular-nums">100%</div>
+                <div className="mt-0.5 text-xs text-slate-500">Local browser execution</div>
+              </div>
+              <div>
+                <div className="font-mono text-2xl font-bold text-indigo-950 tabular-nums">PNG/SVG</div>
+                <div className="mt-0.5 text-xs text-slate-500">PDF &amp; JSON project export</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Graph Preview Sandbox */}
+          <div className="lg:col-span-7 flex flex-col rounded-xl border border-violet-200 bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-violet-100 pb-4">
+              <div>
+                <h2 className="font-display text-base font-semibold text-slate-900">
+                  Interactive Graph Preview
+                </h2>
+                <div className="mt-1 text-xs text-slate-500">
+                  Hover to inspect coordinates · Drag to pan · Scroll to zoom
+                </div>
+              </div>
+              <div className="flex items-center gap-1 rounded-lg bg-violet-50 p-1">
+                {(
+                  [
+                    { id: 'harmonic', label: 'Cartesian' },
+                    { id: 'lissajous', label: 'Parametric' },
+                    { id: 'polar-rose', label: 'Polar' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setPreset(tab.id)}
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      preset === tab.id
+                        ? 'bg-white text-violet-800 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
