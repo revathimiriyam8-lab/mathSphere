@@ -450,3 +450,116 @@ export function LandingPage({ currentUser, onNavigate }: LandingPageProps) {
                 <div className="mt-6 pt-4 border-t border-violet-100">
                   <button
                     type="button"
+                    onClick={() => onNavigate('workspace', tool.id)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 hover:text-indigo-800 cursor-pointer"
+                  >
+                    <span>Open module</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Learning Modules Showcase */}
+      <section id="learning" className="border-y border-violet-100 bg-violet-50/50 py-20">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <p className="text-sm font-medium text-violet-700">Guided Curriculum</p>
+              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-950 [text-wrap:balance]">
+                Structured learning modules paired with live lab experiments
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-slate-600">
+                Every lesson includes clear conceptual explanations, worked KaTeX derivations, interactive practice problems with hint checks, graded quizzes, and personal study notes stored locally.
+              </p>
+
+              <div className="mt-8 overflow-hidden rounded-xl border border-violet-200 bg-white">
+                {manifoldImgOk ? (
+                  <img
+                    src="/src/assets/images/math_geometric_manifold_1797395791395.jpg"
+                    alt="Isometric rendering of hyperbolic saddle surface and parametric torus wireframe"
+                    referrerPolicy="no-referrer"
+                    onError={() => setManifoldImgOk(false)}
+                    className="h-56 w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-56 items-center justify-center bg-violet-100 text-sm font-medium text-violet-800">
+                    Geometric Manifold &amp; Parametric Surfaces
+                  </div>
+                )}
+                <div className="p-4 text-xs text-slate-600">
+                  Visual intuition across Algebra, Trigonometry, Linear Algebra, Calculus, and Statistics.
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 divide-y divide-violet-200 rounded-xl border border-violet-200 bg-white">
+              {LEARNING_TOPICS.slice(0, 4).map((topic) => (
+                <div key={topic.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                      <span className="font-medium text-violet-700">{topic.category}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{topic.readTime}</span>
+                    </div>
+                    <h3 className="mt-1 font-display text-base font-semibold text-slate-950">
+                      {topic.title}
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-600">{topic.summary}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(currentUser ? 'learn' : 'register')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3.5 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    <span>Explore Topic</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Features & Educational Use Cases */}
+      <section id="use-cases" className="mx-auto max-w-7xl px-6 py-20">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 items-center">
+          <div className="lg:col-span-6">
+            <p className="text-sm font-medium text-violet-700">Educational Use Cases</p>
+            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-950 [text-wrap:balance]">
+              Built for classrooms, STEM degrees, and independent research
+            </h2>
+            <div className="mt-8 space-y-6">
+              <div className="border-b border-violet-100 pb-5">
+                <h3 className="font-display text-base font-semibold text-slate-950">
+                  01. Secondary &amp; AP/IB Mathematics
+                </h3>
+                <p className="mt-1.5 text-sm text-slate-600">
+                  Verify quadratic roots step by step, switch cleanly between degrees and radians, and visualize trigonometric intersections in real time.
+                </p>
+              </div>
+              <div className="border-b border-violet-100 pb-5">
+                <h3 className="font-display text-base font-semibold text-slate-950">
+                  02. University Calculus &amp; Linear Algebra
+                </h3>
+                <p className="mt-1.5 text-sm text-slate-600">
+                  Compare Riemann sums against Simpson’s rule, inspect numerical limits near discontinuities, and test matrix invertibility or eigenvalues.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-display text-base font-semibold text-slate-950">
+                  03. Lab Data &amp; Reproducible Study Projects
+                </h3>
+                <p className="mt-1.5 text-sm text-slate-600">
+                  Organize calculations, graphs, and notes inside Study Collections, then export vector SVGs, PDF reports, or portable JSON project bundles.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6">
+            <div className="overflow-hidden rounded-xl border border-violet-200 bg-white">
