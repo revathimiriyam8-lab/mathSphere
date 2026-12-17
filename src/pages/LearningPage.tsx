@@ -264,3 +264,136 @@ export function LearningPage({
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Main Split for Topics / Practice / Quizzes */}
+      {(activeTab === 'topics' || activeTab === 'practice' || activeTab === 'quizzes') && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Curriculum Sidebar */}
+          <div className="lg:col-span-4 space-y-4">
+            <div className="rounded-xl border border-violet-200 bg-white p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-700">Filter by Subject</span>
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="rounded-md border border-violet-200 bg-white px-2.5 py-1 text-xs text-slate-800"
+                >
+                  <option value="All">All Subjects</option>
+                  <option value="Algebra">Algebra</option>
+                  <option value="Trigonometry">Trigonometry</option>
+                  <option value="Linear Algebra">Linear Algebra</option>
+                  <option value="Calculus">Calculus</option>
+                  <option value="Statistics">Statistics</option>
+                </select>
+              </div>
+
+              <div className="mt-4 divide-y divide-violet-100">
+                {filteredTopics.map((topic) => {
+                  const done = progress.completedTopicIds.includes(topic.id);
+                  const active = topic.id === activeTopic.id;
+                  return (
+                    <button
+                      key={topic.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedTopicId(topic.id);
+                        setQuizError(null);
+                      }}
+                      className={`flex w-full items-start justify-between gap-3 py-3 px-2.5 text-left rounded-lg transition-colors cursor-pointer ${
+                        active ? 'bg-violet-50 text-violet-950' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-medium text-violet-700">
+                          {topic.category} · {topic.readTime}
+                        </div>
+                        <div className="mt-0.5 text-sm font-semibold text-slate-900">
+                          {topic.title}
+                        </div>
+                      </div>
+                      {done && (
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-1" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Active Topic Content */}
+          <div className="lg:col-span-8 rounded-xl border border-violet-200 bg-white p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-violet-100 pb-4">
+              <div>
+                <div className="text-xs font-medium text-violet-700">
+                  {activeTopic.category} · {activeTopic.readTime}
+                </div>
+                <h2 className="mt-1 font-display text-xl font-bold text-slate-950">
+                  {activeTopic.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => void toggleTopicComplete(activeTopic.id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isTopicCompleted
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : 'border-violet-200 bg-white text-slate-700 hover:bg-violet-50'
+                }`}
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                <span>{isTopicCompleted ? 'Completed' : 'Mark Complete'}</span>
+              </button>
+            </div>
+
+            {activeTab === 'topics' && (
+              <div className="mt-6 space-y-6">
+                <div className="space-y-3 text-sm leading-relaxed text-slate-700">
+                  {activeTopic.explanation.map((para, i) => (
+                    <p key={i}>{para}</p>
+                  ))}
+                </div>
+
+                <div className="rounded-lg border border-violet-200 bg-violet-50/50 p-4">
+                  <div className="text-xs font-semibold text-violet-800">Core Theorem / Identity</div>
+                  <div className="mt-2 overflow-x-auto text-base text-slate-950">
+                    <MathLatex math={activeTopic.keyFormulaLatex} displayMode />
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-slate-200 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="font-display text-base font-semibold text-slate-950">
+                      Worked Example
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenInLab(
+                          activeTopic.workedExample.tryInModule,
+                          activeTopic.workedExample.presetExpr
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+                    >
+                      <span>Try in Workspace</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <p className="mt-2 text-sm font-medium text-slate-900">
+                    {activeTopic.workedExample.problem}
+                  </p>
+                  <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-slate-600">
+                    {activeTopic.workedExample.steps.map((s, idx) => (
+                      <li key={idx}>{s}</li>
+                    ))}
+                  </ol>
+                  <div className="mt-4 rounded-md bg-slate-50 px-4 py-2.5 text-sm text-indigo-950">
+                    <MathLatex math={activeTopic.workedExample.answerLatex} />
+                  </div>
