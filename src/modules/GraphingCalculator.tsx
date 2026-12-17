@@ -638,3 +638,131 @@ export function GraphingCalculator({
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
                     <button
+                      type="button"
+                      onClick={() =>
+                        setAnimatingParam((curr) => (curr === p.name ? null : p.name))
+                      }
+                      className="rounded border border-violet-200 p-1 text-violet-700 hover:bg-violet-50 cursor-pointer"
+                    >
+                      {animatingParam === p.name ? (
+                        <Pause className="h-3 w-3" />
+                      ) : (
+                        <Play className="h-3 w-3" />
+                      )}
+                    </button>
+                    <span className="font-mono font-semibold text-slate-900">{p.name}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-semibold text-violet-800 tabular-nums">
+                      {p.value.toFixed(2)}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Remove parameter ${p.name}`}
+                      onClick={() => {
+                        if (animatingParam === p.name) setAnimatingParam(null);
+                        setParameters((prev) => prev.filter((item) => item.name !== p.name));
+                      }}
+                      className="p-0.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="range"
+                  min={p.min}
+                  max={p.max}
+                  step={p.step}
+                  value={p.value}
+                  onChange={(e) =>
+                    setParameters((prev) =>
+                      prev.map((item) =>
+                        item.name === p.name ? { ...item, value: Number(e.target.value) } : item
+                      )
+                    )
+                  }
+                  className="w-full accent-violet-700"
+                />
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* Main Visualization Canvas & Contextual Inspection */}
+      <div className="lg:col-span-8 space-y-5">
+        <div className="rounded-xl border border-violet-200 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-violet-100 pb-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => zoomBy(0.75)}
+                className="inline-flex items-center gap-1 rounded-md border border-violet-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-violet-50 cursor-pointer"
+              >
+                <ZoomIn className="h-3.5 w-3.5" />
+                <span>Zoom In</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => zoomBy(1.35)}
+                className="inline-flex items-center gap-1 rounded-md border border-violet-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-violet-50 cursor-pointer"
+              >
+                <ZoomOut className="h-3.5 w-3.5" />
+                <span>Zoom Out</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setXRange([-8, 8]);
+                  setYRange([-5, 5]);
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-violet-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-violet-50 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset View</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowGrid((g) => !g)}
+                className="rounded-md border border-violet-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-violet-50 cursor-pointer"
+              >
+                {showGrid ? 'Grid: On' : 'Grid: Off'}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void chartRef.current?.exportImage('png', title)}
+                className="inline-flex items-center gap-1 rounded-md border border-violet-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-violet-50 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 text-violet-700" />
+                <span>PNG</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void chartRef.current?.exportImage('svg', title)}
+                className="inline-flex items-center gap-1 rounded-md border border-violet-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-violet-50 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 text-violet-700" />
+                <span>SVG</span>
+              </button>
+              <select
+                value={collectionId}
+                onChange={(e) => setCollectionId(e.target.value)}
+                className="rounded-md border border-violet-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+              >
+                <option value="">No collection</option>
+                {collections.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => void handleSave(false)}
+                className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+              >
+                <Save className="h-3.5 w-3.5" />
