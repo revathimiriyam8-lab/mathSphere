@@ -353,3 +353,121 @@ export function SettingsPage({
           >
             <div className="flex items-center gap-2">
               <KeyRound className="h-4 w-4 text-violet-700" />
+              <h2 className="font-display text-base font-semibold text-slate-950">
+                Change Local Password
+              </h2>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">Current Password</label>
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={currentPw}
+                onChange={(e) => setCurrentPw(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-violet-200 px-3 py-2 text-sm focus:border-violet-600 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">New Password</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={newPw}
+                onChange={(e) => setNewPw(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-violet-200 px-3 py-2 text-sm focus:border-violet-600 focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={savingPw}
+              className="rounded-lg border border-violet-200 bg-violet-50 px-4 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-100 disabled:opacity-60 cursor-pointer"
+            >
+              {savingPw ? 'Updating Password...' : 'Update Password'}
+            </button>
+          </form>
+
+          <div className="rounded-xl border border-violet-200 bg-white p-6 space-y-4">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 text-indigo-600" />
+              <h2 className="font-display text-base font-semibold text-slate-950">
+                Backup, Restore &amp; Local Storage
+              </h2>
+            </div>
+            <p className="text-xs text-slate-600">
+              Back up all collections, calculations, saved graphs, notes, learning progress, and preferences, or restore from an exported MathSphere JSON file.
+            </p>
+
+            <div className="rounded-lg border border-violet-100 bg-violet-50/40 p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-800">Restore Mode</span>
+                <div className="flex items-center gap-1 rounded-md bg-white p-0.5 border border-violet-200">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRestoreMode('merge');
+                      setPendingRestoreRaw(null);
+                    }}
+                    className={`rounded px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                      restoreMode === 'merge'
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Merge with Existing
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRestoreMode('replace')}
+                    className={`rounded px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                      restoreMode === 'replace'
+                        ? 'bg-rose-600 text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Replace Workspace
+                  </button>
+                </div>
+              </div>
+
+              <input
+                ref={restoreInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handleSelectRestoreFile(file);
+                  e.target.value = '';
+                }}
+              />
+
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => void handleFullBackup()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-violet-50 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 text-violet-700" />
+                  <span>Download Full Backup</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={restoring}
+                  onClick={() => restoreInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{restoring ? 'Restoring...' : 'Restore Backup JSON'}</span>
+                </button>
+              </div>
+
+              {pendingRestoreRaw !== null && (
+                <div className="rounded-md border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900 space-y-2">
+                  <div className="font-semibold">
+                    Confirm workspace replacement from "{pendingRestoreName}"
+                  </div>
+                  <p>
+                    This replaces your current collections, graphs, calculations, and notes with the contents of this backup file.
