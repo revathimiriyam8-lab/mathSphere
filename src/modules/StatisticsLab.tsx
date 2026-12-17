@@ -346,3 +346,118 @@ export function StatisticsLab({ collections, onSaveCalculation }: StatisticsLabP
           <p className="text-xs text-slate-500">
             Descriptive statistics, histograms, probability distributions, and least-squares regression.
           </p>
+        </div>
+
+        <div className="flex flex-wrap rounded-lg bg-violet-100/70 p-1">
+          {(
+            [
+              { id: 'descriptive', label: 'Descriptive & Histogram' },
+              { id: 'distributions', label: 'Probability Distributions' },
+              { id: 'regression', label: 'Regression & Scatter' },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                tab === t.id ? 'bg-white text-violet-900 shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Controls */}
+        <div className="lg:col-span-5 rounded-xl border border-violet-200 bg-white p-5 space-y-5">
+          {tab === 'descriptive' && (
+            <>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Numeric Dataset (comma or space separated)
+                </label>
+                <textarea
+                  rows={4}
+                  value={rawData}
+                  onChange={(e) => setRawData(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-violet-200 p-3 font-mono text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRawData('72, 75, 78, 80, 81, 82, 82, 84, 85, 87, 88, 90, 91, 93, 95, 79, 83, 86')
+                    }
+                    className="rounded border border-violet-200 px-2 py-0.5 text-[11px] text-violet-800 hover:bg-violet-50 cursor-pointer"
+                  >
+                    Exam Scores
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRawData('9.81, 9.79, 9.83, 9.80, 9.82, 9.78, 9.84, 9.81, 9.80, 9.82')
+                    }
+                    className="rounded border border-violet-200 px-2 py-0.5 text-[11px] text-violet-800 hover:bg-violet-50 cursor-pointer"
+                  >
+                    Gravity Lab (m/s²)
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs font-medium text-slate-700">
+                  <span>Histogram Bins</span>
+                  <span className="font-mono font-semibold text-violet-800">{bins}</span>
+                </div>
+                <input
+                  type="range"
+                  min={3}
+                  max={20}
+                  value={bins}
+                  onChange={(e) => setBins(Number(e.target.value))}
+                  className="mt-2 w-full accent-violet-700"
+                />
+              </div>
+
+              {descriptive.error && (
+                <div className="rounded bg-rose-50 p-2.5 text-xs text-rose-800">
+                  {descriptive.error}
+                </div>
+              )}
+
+              {descriptive.stats && (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-violet-100 pt-3 text-xs">
+                  {[
+                    ['Count (n)', descriptive.stats.count],
+                    ['Mean (x̄)', formatNumber(descriptive.stats.mean, 6)],
+                    ['Median', formatNumber(descriptive.stats.median, 6)],
+                    [
+                      'Mode',
+                      descriptive.stats.modes.length
+                        ? descriptive.stats.modes.join(', ')
+                        : 'No repeat',
+                    ],
+                    ['Sample Variance (s²)', formatNumber(descriptive.stats.sampleVariance, 6)],
+                    ['Pop. Variance (σ²)', formatNumber(descriptive.stats.populationVariance, 6)],
+                    ['Sample Std Dev (s)', formatNumber(descriptive.stats.sampleStdDev, 6)],
+                    ['Pop. Std Dev (σ)', formatNumber(descriptive.stats.populationStdDev, 6)],
+                    ['Q1 / Q3', `${formatNumber(descriptive.stats.q1, 4)} / ${formatNumber(descriptive.stats.q3, 4)}`],
+                    ['IQR / Range', `${formatNumber(descriptive.stats.iqr, 4)} / ${formatNumber(descriptive.stats.range, 4)}`],
+                  ].map(([k, v]) => (
+                    <div key={String(k)} className="flex justify-between border-b border-violet-50 py-1.5">
+                      <span className="text-slate-500">{k}</span>
+                      <span className="font-mono font-semibold text-slate-900 tabular-nums">{v}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {tab === 'distributions' && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">Distribution Family</label>
