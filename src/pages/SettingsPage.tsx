@@ -471,3 +471,121 @@ export function SettingsPage({
                   </div>
                   <p>
                     This replaces your current collections, graphs, calculations, and notes with the contents of this backup file.
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={restoring}
+                      onClick={() => void executeRestore(pendingRestoreRaw, 'replace')}
+                      className="rounded bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700 cursor-pointer"
+                    >
+                      {restoring ? 'Replacing...' : 'Yes, Replace Data'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPendingRestoreRaw(null);
+                        setPendingRestoreName('');
+                      }}
+                      className="rounded border border-rose-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-violet-100 pt-3">
+              {!confirmClearHistory ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearHistory(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Clear Calculation History</span>
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+                  <span>Delete all saved calculation history?</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearHistory(false)}
+                      className="rounded border border-rose-200 bg-white px-2.5 py-1 font-medium text-slate-700 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleClearHistory()}
+                      className="rounded bg-rose-600 px-2.5 py-1 font-semibold text-white hover:bg-rose-700 cursor-pointer"
+                    >
+                      Confirm Clear
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Active Sessions Table */}
+      <div className="rounded-xl border border-violet-200 bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Laptop className="h-4 w-4 text-violet-700" />
+            <h2 className="font-display text-base font-semibold text-slate-950">
+              Session Management ({sessions.length})
+            </h2>
+          </div>
+
+          {sessions.length > 1 && (
+            <button
+              type="button"
+              onClick={() => void handleRevokeOtherSessions()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-violet-50 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5 text-violet-700" />
+              <span>Sign Out Other Sessions</span>
+            </button>
+          )}
+        </div>
+        <p className="mt-1 text-xs text-slate-500">
+          Demonstration sessions persisted locally in IndexedDB with automatic expiration checks. Revoking your current session logs you out.
+        </p>
+
+        <div className="mt-4 divide-y divide-violet-100">
+          {sessions.map((s) => {
+            const isCurrent = s.id === currentSession.id;
+            return (
+              <div key={s.id} className="flex flex-wrap items-center justify-between gap-4 py-3 text-xs">
+                <div>
+                  <div className="font-semibold text-slate-900">
+                    {s.deviceLabel}{' '}
+                    {isCurrent && (
+                      <span className="ml-1.5 font-medium text-indigo-600">· Current Session</span>
+                    )}
+                  </div>
+                  <div className="mt-0.5 font-mono text-[11px] text-slate-500">
+                    Started: {new Date(s.createdAt).toLocaleString()} · Expires:{' '}
+                    {s.expiresAt ? new Date(s.expiresAt).toLocaleString() : 'Default'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleRevokeSession(s.id)}
+                  className="rounded-md border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                >
+                  {isCurrent ? 'Sign Out' : 'Revoke'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
