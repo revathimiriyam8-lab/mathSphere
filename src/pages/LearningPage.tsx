@@ -530,3 +530,136 @@ export function LearningPage({
                             </button>
                           );
                         })}
+                      </div>
+                      {submitted && (
+                        <p className="mt-3 text-xs text-slate-600 bg-slate-50 rounded-md px-3 py-2">
+                          {q.explanation}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+
+                <div className="flex items-center justify-between pt-2">
+                  {!quizSubmitted[activeTopic.id] ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleSubmitQuiz(activeTopic)}
+                      className="rounded-lg bg-violet-700 px-5 py-2.5 text-xs font-semibold text-white hover:bg-violet-800 cursor-pointer"
+                    >
+                      Submit Quiz &amp; Save Score
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleRetakeQuiz(activeTopic)}
+                      className="rounded-lg border border-violet-200 bg-violet-50 px-4 py-2 text-xs font-semibold text-indigo-700 hover:bg-violet-100 cursor-pointer"
+                    >
+                      Retake Quiz
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Formula Library */}
+      {activeTab === 'formulas' && (
+        <div className="space-y-4">
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={formulaSearch}
+              onChange={(e) => setFormulaSearch(e.target.value)}
+              placeholder="Filter formulas by name or branch..."
+              className="w-full rounded-lg border border-violet-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+            />
+          </div>
+
+          {filteredFormulas.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-violet-200 bg-white p-10 text-center space-y-3">
+              <p className="text-sm text-slate-600">
+                No formulas match &ldquo;{formulaSearch}&rdquo;.
+              </p>
+              <button
+                type="button"
+                onClick={() => setFormulaSearch('')}
+                className="rounded-lg border border-violet-200 px-4 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-50 cursor-pointer"
+              >
+                Clear Search
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {filteredFormulas.map((f) => (
+                <div
+                  key={f.id}
+                  className="flex flex-col justify-between rounded-xl border border-violet-200 bg-white p-5"
+                >
+                  <div>
+                    <div className="text-xs font-medium text-violet-700">{f.category}</div>
+                    <h3 className="mt-1 font-display text-base font-semibold text-slate-950">
+                      {f.name}
+                    </h3>
+                    <div className="mt-3 overflow-x-auto rounded-lg bg-violet-50/50 p-3 text-sm text-slate-950">
+                      <MathLatex math={f.latex} displayMode />
+                    </div>
+                    <p className="mt-3 text-xs text-slate-600">{f.notes}</p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-violet-100 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(f.latex);
+                        setCopiedId(f.id);
+                        setTimeout(() => setCopiedId(null), 1500);
+                      }}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-violet-700 cursor-pointer"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>{copiedId === f.id ? 'Copied LaTeX' : 'Copy LaTeX'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenInLab(f.targetModule, f.expressionForLab)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+                    >
+                      <span>Open in Lab</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Saved Study Notes */}
+      {activeTab === 'notes' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-5 rounded-xl border border-violet-200 bg-white p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-base font-semibold text-slate-950">
+                {editingNoteId ? 'Edit Study Note' : 'Create Study Note'}
+              </h2>
+              {editingNoteId && (
+                <button
+                  type="button"
+                  onClick={cancelEditNote}
+                  className="text-xs font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
+                >
+                  Cancel Edit
+                </button>
+              )}
+            </div>
+
+            {noteError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+                {noteError}
+              </div>
