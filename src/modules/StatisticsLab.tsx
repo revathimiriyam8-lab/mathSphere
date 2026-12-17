@@ -114,3 +114,119 @@ export function StatisticsLab({ collections, onSaveCalculation }: StatisticsLabP
       const prob = Math.max(0, normalCDF(b, mu, s) - normalCDF(a, mu, s));
       return {
         probLabel: `P(${a} ≤ X ≤ ${b}) ≈ ${formatNumber(prob, 5)} (${(prob * 100).toFixed(2)}%)`,
+        data: [
+          {
+            x: shadeX,
+            y: shadeY,
+            type: 'scatter' as const,
+            mode: 'lines' as const,
+            fill: 'tozeroy' as const,
+            fillcolor: 'rgba(109, 40, 217, 0.25)',
+            line: { color: '#6D28D9', width: 0 },
+            name: 'Interval Probability',
+          },
+          {
+            x: xs,
+            y: ys,
+            type: 'scatter' as const,
+            mode: 'lines' as const,
+            line: { color: '#4F46E5', width: 2.5 },
+            name: 'Normal PDF',
+          },
+        ] as Data[],
+        layout: {
+          xaxis: { title: { text: 'x' }, gridcolor: '#EDE9FE' },
+          yaxis: { title: { text: 'Density f(x)' }, gridcolor: '#EDE9FE' },
+        } as Partial<Layout>,
+      };
+    }
+
+    if (distType === 'binomial') {
+      const ks = Array.from({ length: binomN + 1 }, (_, k) => k);
+      const pmf = ks.map((k) => binomialPMF(k, binomN, binomP));
+      return {
+        probLabel: `Mean μ = np = ${formatNumber(binomN * binomP, 4)} · σ = ${formatNumber(
+          Math.sqrt(binomN * binomP * (1 - binomP)),
+          4
+        )}`,
+        data: [
+          {
+            x: ks,
+            y: pmf,
+            type: 'bar',
+            name: 'Binomial PMF',
+            marker: { color: '#6D28D9' },
+          },
+        ] as Data[],
+        layout: {
+          xaxis: { title: { text: 'k successes' }, gridcolor: '#EDE9FE' },
+          yaxis: { title: { text: 'P(X = k)' }, gridcolor: '#EDE9FE' },
+        } as Partial<Layout>,
+      };
+    }
+
+    if (distType === 'poisson') {
+      const maxK = Math.max(15, Math.ceil(lambda + 4 * Math.sqrt(lambda)));
+      const ks = Array.from({ length: maxK + 1 }, (_, k) => k);
+      const pmf = ks.map((k) => poissonPMF(k, lambda));
+      return {
+        probLabel: `Mean μ = λ = ${formatNumber(lambda, 4)} · Variance σ² = ${formatNumber(lambda, 4)}`,
+        data: [
+          {
+            x: ks,
+            y: pmf,
+            type: 'bar',
+            name: 'Poisson PMF',
+            marker: { color: '#4F46E5' },
+          },
+        ] as Data[],
+        layout: {
+          xaxis: { title: { text: 'k events' }, gridcolor: '#EDE9FE' },
+          yaxis: { title: { text: 'P(X = k)' }, gridcolor: '#EDE9FE' },
+        } as Partial<Layout>,
+      };
+    }
+
+    // Uniform
+    if (!Number.isFinite(uniA) || !Number.isFinite(uniB) || uniA >= uniB) {
+      return {
+        error: 'Lower bound a must be strictly less than upper bound b.',
+        probLabel: '',
+        data: [] as Data[],
+        layout: {} as Partial<Layout>,
+      };
+    }
+    const height = 1 / (uniB - uniA);
+    return {
+      error: null as string | null,
+      probLabel: `Uniform(${uniA}, ${uniB}) · Density = ${formatNumber(height, 4)} · Mean = ${formatNumber(
+        (uniA + uniB) / 2,
+        4
+      )}`,
+      data: [
+        {
+          x: [uniA - 1, uniA, uniA, uniB, uniB, uniB + 1],
+          y: [0, 0, height, height, 0, 0],
+          type: 'scatter',
+          mode: 'lines',
+          fill: 'tozeroy',
+          fillcolor: 'rgba(109, 40, 217, 0.15)',
+          line: { color: '#6D28D9', width: 2.5 },
+          name: 'Uniform PDF',
+        },
+      ] as Data[],
+      layout: {
+        xaxis: { title: { text: 'x' }, gridcolor: '#EDE9FE' },
+        yaxis: { title: { text: 'f(x)' }, gridcolor: '#EDE9FE' },
+      } as Partial<Layout>,
+    };
+  }, [distType, mu, sigma, probA, probB, binomN, binomP, lambda, uniA, uniB]);
+
+  const chartSpec = useMemo<{ data: Data[]; layout: Partial<Layout> }>(() => {
+    if (tab === 'descriptive') {
+      return {
+        data: [
+          {
+            x: parsedNumbers,
+            type: 'histogram',
+            nbinsx: bins,
