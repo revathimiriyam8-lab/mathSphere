@@ -247,3 +247,127 @@ export function LinearAlgebraLab({ collections, onSaveCalculation }: LinearAlgeb
 
   const handleSave = async () => {
     if (subTab === 'matrices' && matResult) {
+      await onSaveCalculation({
+        module: 'linear-algebra',
+        title: matResult.operationLabel,
+        expression: `${size}×${size} Matrix A`,
+        latex: matResult.latex,
+        result: matResult.scalarResult || (matResult.eigen ? matResult.eigen.values.join(', ') : 'Matrix computed'),
+        isExact: matResult.isExact,
+        collectionId: collectionId || undefined,
+      });
+    } else if (subTab === 'vectors') {
+      await onSaveCalculation({
+        module: 'linear-algebra',
+        title: `${vecDim}D Vector Analysis`,
+        expression: `u=[${vecU.slice(0, vecDim).join(',')}], v=[${vecV.slice(0, vecDim).join(',')}]`,
+        result: `u·v = ${formatNumber(vecAnalysis.dot)}, θ = ${formatNumber(vecAnalysis.angleDeg, 4)}°`,
+        isExact: false,
+        collectionId: collectionId || undefined,
+      });
+    }
+    setSaveNotice('Saved to IndexedDB history.');
+    setTimeout(() => setSaveNotice(null), 2400);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-violet-200 bg-white p-5">
+        <div>
+          <h2 className="font-display text-lg font-bold text-slate-950">Linear Algebra Lab</h2>
+          <p className="text-xs text-slate-500">
+            Matrix arithmetic, determinants, inverses, RREF, eigenvalues, and 2D/3D vector geometry.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap rounded-lg bg-violet-100/70 p-1">
+          <button
+            type="button"
+            onClick={() => setSubTab('matrices')}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
+              subTab === 'matrices' ? 'bg-white text-violet-900 shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            Matrices &amp; Eigenvalues
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('vectors')}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
+              subTab === 'vectors' ? 'bg-white text-violet-900 shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            Vector Operations
+          </button>
+        </div>
+      </div>
+
+      {subTab === 'matrices' ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Matrix Inputs & Controls */}
+          <div className="lg:col-span-5 rounded-xl border border-violet-200 bg-white p-5 space-y-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-700">Matrix Dimension</span>
+              <div className="flex rounded-md bg-violet-50 p-0.5">
+                {([2, 3, 4] as const).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => handleSizeChange(sz)}
+                    className={`rounded px-2.5 py-1 font-mono text-xs font-semibold cursor-pointer ${
+                      size === sz ? 'bg-white text-violet-900 shadow-xs' : 'text-slate-600'
+                    }`}
+                  >
+                    {sz}×{sz}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Matrix A */}
+            <div>
+              <div className="mb-2 flex items-center justify-between text-xs font-semibold text-indigo-950">
+                <span>Matrix A</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMatA(
+                      Array.from({ length: size }, (_, r) =>
+                        Array.from({ length: size }, (__, c) => (r === c ? 1 : 0))
+                      )
+                    )
+                  }
+                  className="text-[11px] font-medium text-violet-700 hover:underline cursor-pointer"
+                >
+                  Set Identity
+                </button>
+              </div>
+              <div
+                className="grid gap-1.5"
+                style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
+              >
+                {matA.map((row, r) =>
+                  row.map((val, c) => (
+                    <input
+                      key={`a-${r}-${c}`}
+                      type="number"
+                      step="any"
+                      value={val}
+                      onChange={(e) => {
+                        const raw = Number(e.target.value);
+                        const v = Number.isFinite(raw) ? raw : 0;
+                        setMatA((prev) =>
+                          prev.map((rw, ri) =>
+                            ri === r ? rw.map((cell, ci) => (ci === c ? v : cell)) : rw
+                          )
+                        );
+                      }}
+                      className="rounded-md border border-violet-200 px-2 py-1.5 text-center font-mono text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+                    />
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Matrix B */}
+            <div>
