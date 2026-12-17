@@ -397,3 +397,136 @@ export function LearningPage({
                   <div className="mt-4 rounded-md bg-slate-50 px-4 py-2.5 text-sm text-indigo-950">
                     <MathLatex math={activeTopic.workedExample.answerLatex} />
                   </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'practice' && (
+              <div className="mt-6 space-y-5">
+                {activeTopic.practiceProblems.map((prob, idx) => {
+                  const fb = checkFeedback[prob.id];
+                  const solved = progress.solvedProblemIds.includes(prob.id);
+                  return (
+                    <div key={prob.id} className="rounded-lg border border-violet-200 p-5 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-violet-700">
+                          Problem {idx + 1}
+                        </span>
+                        {solved && (
+                          <span className="text-xs font-medium text-emerald-700">
+                            ✓ Solved
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm font-medium text-slate-900">{prob.question}</p>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <input
+                          type="text"
+                          value={answers[prob.id] ?? ''}
+                          onChange={(e) =>
+                            setAnswers((prev) => ({ ...prev, [prob.id]: e.target.value }))
+                          }
+                          placeholder="Enter your answer..."
+                          className="w-56 rounded-lg border border-violet-200 px-3 py-2 font-mono text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleCheckProblem(
+                              prob.id,
+                              prob.acceptedAnswers,
+                              prob.solutionExplanation
+                            )
+                          }
+                          className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+                        >
+                          Check Answer
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHintsShown((prev) => ({ ...prev, [prob.id]: !prev[prob.id] }))
+                          }
+                          className="rounded-lg border border-violet-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 cursor-pointer"
+                        >
+                          {hintsShown[prob.id] ? 'Hide Hint' : 'Show Hint'}
+                        </button>
+                      </div>
+
+                      {hintsShown[prob.id] && (
+                        <p className="text-xs text-slate-600 bg-violet-50/70 rounded-md px-3 py-2">
+                          Hint: {prob.hint}
+                        </p>
+                      )}
+
+                      {fb && (
+                        <div
+                          className={`rounded-md px-3.5 py-2.5 text-xs font-medium ${
+                            fb.ok
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-900 border border-amber-200'
+                          }`}
+                        >
+                          {fb.msg}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {activeTab === 'quizzes' && (
+              <div className="mt-6 space-y-6">
+                {quizSubmitted[activeTopic.id] && quizScores[activeTopic.id] && (
+                  <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs font-semibold text-indigo-950">
+                    Quiz Score: {quizScores[activeTopic.id].score} / {quizScores[activeTopic.id].total} (
+                    {Math.round(
+                      (quizScores[activeTopic.id].score / quizScores[activeTopic.id].total) * 100
+                    )}
+                    %)
+                  </div>
+                )}
+
+                {quizError && (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800">
+                    {quizError}
+                  </div>
+                )}
+
+                {activeTopic.quiz.map((q, idx) => {
+                  const chosen = quizSelections[q.id];
+                  const submitted = quizSubmitted[activeTopic.id];
+                  return (
+                    <div key={q.id} className="rounded-lg border border-violet-200 p-5">
+                      <div className="text-xs font-semibold text-violet-700">
+                        Question {idx + 1} of {activeTopic.quiz.length}
+                      </div>
+                      <p className="mt-1.5 text-sm font-semibold text-slate-900">{q.prompt}</p>
+                      <div className="mt-3 space-y-2">
+                        {q.options.map((opt, optIdx) => {
+                          const isSelected = chosen === optIdx;
+                          const isRight = optIdx === q.correctIndex;
+                          let style = 'border-slate-200 bg-white text-slate-800 hover:bg-violet-50/40';
+                          if (submitted) {
+                            if (isRight) style = 'border-emerald-300 bg-emerald-50 text-emerald-950 font-semibold';
+                            else if (isSelected) style = 'border-rose-300 bg-rose-50 text-rose-900';
+                          } else if (isSelected) {
+                            style = 'border-violet-500 bg-violet-50 text-violet-950 font-medium';
+                          }
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              disabled={submitted}
+                              onClick={() => {
+                                setQuizSelections((prev) => ({ ...prev, [q.id]: optIdx }));
+                                if (quizError) setQuizError(null);
+                              }}
+                              className={`w-full rounded-lg border px-4 py-2.5 text-left text-xs transition-colors cursor-pointer ${style}`}
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
