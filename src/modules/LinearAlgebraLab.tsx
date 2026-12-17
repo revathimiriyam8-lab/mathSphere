@@ -496,3 +496,127 @@ export function LinearAlgebraLab({ collections, onSaveCalculation }: LinearAlgeb
                 <div className="rounded-md bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
                   {saveNotice}
                 </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="rounded-lg bg-violet-50/40 p-3">
+                  <div className="text-[11px] font-medium text-slate-500">Input Matrix A</div>
+                  <div className="mt-1 overflow-x-auto text-sm">
+                    <MathLatex math={`A = ${matrixToLatex(matA)}`} />
+                  </div>
+                </div>
+                <div className="rounded-lg bg-indigo-50/40 p-3">
+                  <div className="text-[11px] font-medium text-slate-500">Computed Output</div>
+                  <div className="mt-1 overflow-x-auto text-sm text-indigo-950">
+                    <MathLatex math={matResult?.latex || '\\text{Run an operation}'} />
+                  </div>
+                </div>
+              </div>
+
+              {matResult && (
+                <p className="text-xs text-slate-600">{matResult.note}</p>
+              )}
+
+              {matResult?.eigen && (
+                <div className="rounded-lg border border-violet-200 p-4 space-y-2">
+                  <div className="text-xs font-semibold text-violet-800">
+                    Eigenvalues &amp; Corresponding Eigenvectors
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {matResult.eigen.values.map((val, i) => (
+                      <div key={i} className="rounded bg-slate-50 px-3 py-2 font-mono text-xs">
+                        <span className="font-bold text-indigo-900">λ{i + 1} = {val}</span>
+                        <div className="mt-0.5 text-slate-600">
+                          v{i + 1} = {matResult.eigen?.vectors[i]}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {matrixPlot && (
+              <div className="rounded-xl border border-violet-200 bg-white p-4">
+                <div className="flex justify-end gap-2 mb-2">
+                  <button
+                    type="button"
+                    onClick={() => void chartRef.current?.exportImage('png', 'linear-transform')}
+                    className="inline-flex items-center gap-1 rounded border border-violet-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-violet-50 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 text-violet-700" />
+                    <span>PNG</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void chartRef.current?.exportImage('svg', 'linear-transform')}
+                    className="inline-flex items-center gap-1 rounded border border-violet-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-violet-50 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 text-violet-700" />
+                    <span>SVG</span>
+                  </button>
+                </div>
+                <div className="h-[310px] w-full">
+                  <PlotlyChart
+                    ref={chartRef}
+                    data={matrixPlot.data}
+                    layout={matrixPlot.layout}
+                    className="h-full w-full"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* Vector Operations */
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-5 rounded-xl border border-violet-200 bg-white p-6 space-y-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-700">Vector Space</span>
+              <div className="flex rounded-md bg-violet-50 p-0.5">
+                {([2, 3] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setVecDim(d)}
+                    className={`rounded px-2.5 py-1 font-mono text-xs font-semibold cursor-pointer ${
+                      vecDim === d ? 'bg-white text-violet-900 shadow-xs' : 'text-slate-600'
+                    }`}
+                  >
+                    ℝ{d === 2 ? '²' : '³'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <div className="text-xs font-semibold text-violet-800 mb-1.5">Vector u</div>
+                <div className="grid grid-cols-3 gap-2">
+                  {['x', 'y', 'z'].slice(0, vecDim).map((axis, idx) => (
+                    <div key={axis}>
+                      <label className="block font-mono text-[11px] text-slate-500">u_{axis}</label>
+                      <input
+                        type="number"
+                        step="any"
+                        value={vecU[idx]}
+                        onChange={(e) => {
+                          const raw = Number(e.target.value);
+                          const v = Number.isFinite(raw) ? raw : 0;
+                          setVecU((prev) => prev.map((x, i) => (i === idx ? v : x)));
+                        }}
+                        className="mt-1 w-full rounded-md border border-violet-200 px-2.5 py-1.5 font-mono text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-xs font-semibold text-indigo-800 mb-1.5">Vector v</div>
+                <div className="grid grid-cols-3 gap-2">
+                  {['x', 'y', 'z'].slice(0, vecDim).map((axis, idx) => (
+                    <div key={axis}>
+                      <label className="block font-mono text-[11px] text-slate-500">v_{axis}</label>
+                      <input
