@@ -123,3 +123,127 @@ export function LinearAlgebraLab({ collections, onSaveCalculation }: LinearAlgeb
           y: transY,
           type: 'scatter',
           mode: 'lines+markers',
+          name: 'Transformed by A',
+          line: { color: '#6D28D9', width: 2.5 },
+          fill: 'toself',
+          fillcolor: 'rgba(109, 40, 217, 0.16)',
+        },
+        {
+          x: [0, a],
+          y: [0, c],
+          type: 'scatter',
+          mode: 'lines+markers',
+          name: 'A·e₁',
+          line: { color: '#4F46E5', width: 3 },
+        },
+        {
+          x: [0, b],
+          y: [0, d],
+          type: 'scatter',
+          mode: 'lines+markers',
+          name: 'A·e₂',
+          line: { color: '#0EA5E9', width: 3 },
+        },
+      ],
+      layout: {
+        title: { text: '2D Linear Transformation of Unit Square under Matrix A', font: { size: 13 } },
+        xaxis: { gridcolor: '#EDE9FE', zerolinecolor: '#64748B', scaleanchor: 'y' },
+        yaxis: { gridcolor: '#EDE9FE', zerolinecolor: '#64748B' },
+        legend: { orientation: 'h', y: -0.15 },
+      },
+    };
+  }, [matA, size]);
+
+  // Vector plot (2D or 3D)
+  const vectorPlot = useMemo<{ data: Data[]; layout: Partial<Layout> }>(() => {
+    const u = vecU.slice(0, vecDim);
+    const v = vecV.slice(0, vecDim);
+    const sum = vecAnalysis.sum;
+
+    if (vecDim === 2) {
+      return {
+        data: [
+          {
+            x: [0, u[0]],
+            y: [0, u[1]],
+            type: 'scatter',
+            mode: 'lines+markers',
+            name: 'u',
+            line: { color: '#6D28D9', width: 3 },
+          },
+          {
+            x: [0, v[0]],
+            y: [0, v[1]],
+            type: 'scatter',
+            mode: 'lines+markers',
+            name: 'v',
+            line: { color: '#4F46E5', width: 3 },
+          },
+          {
+            x: [0, sum[0]],
+            y: [0, sum[1]],
+            type: 'scatter',
+            mode: 'lines+markers',
+            name: 'u + v',
+            line: { color: '#0EA5E9', width: 2.5, dash: 'dash' },
+          },
+          {
+            x: [0, vecAnalysis.projUonV[0]],
+            y: [0, vecAnalysis.projUonV[1]],
+            type: 'scatter',
+            mode: 'lines+markers',
+            name: 'proj_v(u)',
+            line: { color: '#059669', width: 2.5, dash: 'dot' },
+          },
+        ],
+        layout: {
+          xaxis: { gridcolor: '#EDE9FE', zerolinecolor: '#64748B', scaleanchor: 'y' },
+          yaxis: { gridcolor: '#EDE9FE', zerolinecolor: '#64748B' },
+          legend: { orientation: 'h', y: 1.12 },
+        },
+      };
+    }
+
+    const cross = vecAnalysis.cross || [0, 0, 0];
+    return {
+      data: [
+        {
+          x: [0, u[0]],
+          y: [0, u[1]],
+          z: [0, u[2]],
+          type: 'scatter3d',
+          mode: 'lines+markers',
+          name: 'u',
+          line: { color: '#6D28D9', width: 6 },
+          marker: { size: 4 },
+        },
+        {
+          x: [0, v[0]],
+          y: [0, v[1]],
+          z: [0, v[2]],
+          type: 'scatter3d',
+          mode: 'lines+markers',
+          name: 'v',
+          line: { color: '#4F46E5', width: 6 },
+          marker: { size: 4 },
+        },
+        {
+          x: [0, cross[0]],
+          y: [0, cross[1]],
+          z: [0, cross[2]],
+          type: 'scatter3d',
+          mode: 'lines+markers',
+          name: 'u × v',
+          line: { color: '#DC2626', width: 5 },
+          marker: { size: 4 },
+        },
+      ],
+      layout: {
+        margin: { l: 0, r: 0, t: 20, b: 0 },
+        legend: { orientation: 'h', y: 1.05 },
+      },
+    };
+  }, [vecU, vecV, vecDim, vecAnalysis]);
+
+  const handleSave = async () => {
+    if (subTab === 'matrices' && matResult) {
