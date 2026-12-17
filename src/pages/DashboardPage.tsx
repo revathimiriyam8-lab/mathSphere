@@ -386,3 +386,132 @@ export function DashboardPage({
               </div>
             </div>
 
+            {progress.quizAttempts.length > 0 && (
+              <div className="mt-3 text-xs text-slate-600">
+                Latest quiz:{' '}
+                <span className="font-mono font-semibold text-indigo-700">
+                  {progress.quizAttempts[progress.quizAttempts.length - 1].score}/
+                  {progress.quizAttempts[progress.quizAttempts.length - 1].total}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('learn')}
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-violet-800 cursor-pointer"
+          >
+            <BookOpen className="h-4 w-4" />
+            <span>Continue Learning Modules</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Study Collections & Saved Graphs */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Study Collections */}
+        <div className="lg:col-span-5 rounded-xl border border-violet-200 bg-white p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-semibold text-slate-950">
+              Study Collections
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowNewColl((v) => !v)}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 hover:text-indigo-800 cursor-pointer"
+            >
+              <FolderPlus className="h-3.5 w-3.5" />
+              <span>New Collection</span>
+            </button>
+          </div>
+
+          {showNewColl && (
+            <div className="mt-4 space-y-2.5 rounded-lg border border-violet-200 bg-violet-50/50 p-3.5">
+              {collError && (
+                <div className="rounded border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-medium text-rose-800">
+                  {collError}
+                </div>
+              )}
+              <input
+                type="text"
+                placeholder="Collection name (e.g., Linear Algebra Midterm)"
+                value={newCollName}
+                onChange={(e) => {
+                  setNewCollName(e.target.value);
+                  if (collError) setCollError(null);
+                }}
+                className="w-full rounded-md border border-violet-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+              />
+              <div className="flex flex-wrap gap-2">
+                <select
+                  value={newCollSubject}
+                  onChange={(e) => setNewCollSubject(e.target.value)}
+                  className="rounded-md border border-violet-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+                >
+                  <option value="Calculus">Calculus</option>
+                  <option value="Algebra">Algebra</option>
+                  <option value="Linear Algebra">Linear Algebra</option>
+                  <option value="Statistics">Statistics</option>
+                  <option value="General">General</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="Short description"
+                  value={newCollDesc}
+                  onChange={(e) => setNewCollDesc(e.target.value)}
+                  className="flex-1 min-w-36 rounded-md border border-violet-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNewColl(false);
+                    setCollError(null);
+                  }}
+                  className="rounded-md px-3 py-1 text-xs text-slate-600 hover:bg-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={creatingColl}
+                  onClick={() => void handleCreateCollection()}
+                  className="rounded-md bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+                >
+                  {creatingColl ? 'Creating...' : 'Create'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-4 space-y-2">
+            <button
+              type="button"
+              onClick={() => setSelectedCollectionId('all')}
+              className={`flex w-full items-center justify-between rounded-lg border px-3.5 py-2.5 text-left text-xs transition-colors cursor-pointer ${
+                selectedCollectionId === 'all'
+                  ? 'border-violet-400 bg-violet-50 font-semibold text-violet-900'
+                  : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <span>All Workspace Items</span>
+              <span className="font-mono tabular-nums">
+                {calculations.length + graphs.length}
+              </span>
+            </button>
+
+            {collections.map((c) => (
+              <div
+                key={c.id}
+                className={`flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-xs ${
+                  selectedCollectionId === c.id
+                    ? 'border-violet-400 bg-violet-50 text-violet-950'
+                    : 'border-slate-200 text-slate-700'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedCollectionId(c.id)}
+                  className="flex-1 text-left cursor-pointer min-w-0"
