@@ -515,3 +515,132 @@ export function DashboardPage({
                   type="button"
                   onClick={() => setSelectedCollectionId(c.id)}
                   className="flex-1 text-left cursor-pointer min-w-0"
+                >
+                  <div className="font-semibold truncate">{c.name}</div>
+                  <div className="text-[11px] text-slate-500 truncate">
+                    {c.subject} · {c.description}
+                  </div>
+                </button>
+                  <div className="ml-2 flex items-center gap-1.5 shrink-0">
+                    {confirmDeleteCollId === c.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteCollection(c.id)}
+                          className="rounded bg-rose-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-rose-700 cursor-pointer"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteCollId(null)}
+                          className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          title="Export collection JSON"
+                          onClick={() => void handleExportProject(c.id)}
+                          className="rounded p-1 text-slate-500 hover:bg-white hover:text-violet-700 cursor-pointer"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Delete collection"
+                          onClick={() => setConfirmDeleteCollId(c.id)}
+                          className="rounded p-1 text-slate-400 hover:bg-white hover:text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Saved Graphs */}
+        <div className="lg:col-span-7 rounded-xl border border-violet-200 bg-white p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-semibold text-slate-950">
+              Saved Graphs ({filteredGraphs.length})
+            </h2>
+            <button
+              type="button"
+              onClick={() => onOpenModule('graphing')}
+              className="text-xs font-semibold text-violet-700 hover:text-indigo-800 cursor-pointer"
+            >
+              + New Graph
+            </button>
+          </div>
+
+          {filteredGraphs.length === 0 ? (
+            <div className="mt-6 rounded-lg border border-dashed border-violet-200 py-10 px-4 text-center">
+              <p className="text-sm text-slate-600">No saved graphs match the current filter.</p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                {(q || selectedCollectionId !== 'all') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSelectedCollectionId('all');
+                    }}
+                    className="rounded-lg border border-violet-200 bg-white px-4 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-50 cursor-pointer"
+                  >
+                    Clear Filters
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onOpenModule('graphing')}
+                  className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-800 cursor-pointer"
+                >
+                  Open Graphing Calculator
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-4 divide-y divide-violet-100">
+              {filteredGraphs.map((g) => (
+                <div key={g.id} className="flex items-center justify-between gap-4 py-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-slate-900 truncate">{g.title}</div>
+                    <div className="mt-0.5 font-mono text-xs text-slate-500 truncate">
+                      {g.equations.map((eq) => eq.expression).join(' | ')}
+                    </div>
+                    {g.collectionId && collectionNameMap.has(g.collectionId) && (
+                      <div className="mt-0.5 text-[11px] font-medium text-violet-700">
+                        Collection: {collectionNameMap.get(g.collectionId)}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onOpenModule('graphing', { graph: g })}
+                      className="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-800 hover:bg-violet-100 cursor-pointer"
+                    >
+                      <span>Open</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Delete graph"
+                      onClick={() => void handleDeleteGraph(g.id)}
+                      className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
