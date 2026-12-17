@@ -239,3 +239,123 @@ export default function App() {
       if (parsed.route === 'workspace') setActiveModule(parsed.module);
     };
     window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [currentUser]);
+
+  const handleAuthenticated = async (user: LocalUser, session: LocalSession) => {
+    setCurrentUser(user);
+    setCurrentSession(session);
+    setRedirectNotice(undefined);
+    await loadUserData(user.id);
+    const destination =
+      pendingRoute && PROTECTED_ROUTES.includes(pendingRoute) ? pendingRoute : 'dashboard';
+    const targetMod = pendingModule || activeModule;
+    if (pendingModule) setActiveModule(pendingModule);
+    setPendingRoute(null);
+    setPendingModule(null);
+    setRoute(destination);
+    window.location.hash =
+      destination === 'workspace' ? `#/workspace/${targetMod}` : `#/${destination}`;
+  };
+
+  const handleLogout = async () => {
+    await authService.logout();
+    setCurrentUser(null);
+    setCurrentSession(null);
+    setCalculations([]);
+    setGraphs([]);
+    setCollections([]);
+    setNotes([]);
+    setPendingRoute(null);
+    setPendingModule(null);
+    setRoute('landing');
+    window.location.hash = '#/';
+  };
+
+  const handleOpenModule = (
+    mod: WorkspaceModuleId,
+    payload?: { expr?: string; graph?: SavedGraph }
+  ) => {
+    setPresetExpr(payload?.expr);
+    setPresetGraph(payload?.graph);
+    navigate('workspace', mod);
+  };
+
+  const handleSaveCalculation = async (
+    record: Omit<CalculationRecord, 'id' | 'userId' | 'createdAt'>
+  ) => {
+    if (!currentUser) return;
+    await dbService.saveCalculation({
+      ...record,
+      id: `calc_${crypto.randomUUID()}`,
+      userId: currentUser.id,
+      createdAt: new Date().toISOString(),
+    });
+    await loadUserData(currentUser.id);
+  };
+
+  const handleDeleteCalculation = async (id: string) => {
+    if (!currentUser) return;
+    await dbService.deleteCalculation(id);
+    await loadUserData(currentUser.id);
+  };
+
+  const handleSaveGraph = async (
+    graphInput: Omit<SavedGraph, 'id' | 'userId' | 'createdAt' | 'updatedAt'> & { id?: string }
+  ) => {
+    if (!currentUser) return;
+    const now = new Date().toISOString();
+    const existing = graphInput.id ? graphs.find((g) => g.id === graphInput.id) : undefined;
+    await dbService.saveGraph({
+      ...graphInput,
+      id: graphInput.id || `graph_${crypto.randomUUID()}`,
+      userId: currentUser.id,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    });
+    await loadUserData(currentUser.id);
+  };
+
+  const handleUpdateUser = async (updated: LocalUser) => {
+    const saved = await authService.updateUser(updated);
+    setCurrentUser(saved);
+  };
+
+  const handleExportWorkspaceJson = async () => {
+    if (!currentUser) return;
+    const bundle = await dbService.exportProjectBundle(currentUser.id, undefined, true);
+    exportProjectJson(bundle, 'mathsphere-project.json');
+  };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white text-sm font-medium text-violet-800">
+        Initializing MathSphere local workspace...
+      </div>
+    );
+  }
+
+  if (route === 'landing') {
+    return (
+      <LandingPage
+        currentUser={currentUser}
+        onNavigate={(r, mod) => navigate(r, mod)}
+      />
+    );
+  }
+
+  if (route === 'login' || route === 'register') {
+    return (
+      <AuthPages
+        mode={route}
+        redirectNotice={redirectNotice}
+        onNavigate={(r) => navigate(r)}
+        onAuthenticated={(u, s) => void handleAuthenticated(u, s)}
+      />
+    );
+  }
+
+  // Guard protected routes cleanly
+  if (!currentUser || !currentSession) {
+    return (
+      <AuthPages
