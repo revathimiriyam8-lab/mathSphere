@@ -337,3 +337,116 @@ export function LandingPage({ currentUser, onNavigate }: LandingPageProps) {
               </div>
             </div>
 
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-violet-50/60 px-4 py-2.5">
+              <div className="overflow-x-auto text-sm text-indigo-950">
+                <MathLatex math={previewPlot.formulaLatex} />
+              </div>
+              <div className="font-mono text-xs text-slate-600 tabular-nums">
+                {hoverCoord
+                  ? `x = ${hoverCoord.x.toFixed(3)}, y = ${hoverCoord.y.toFixed(3)}`
+                  : 'Move cursor over curve'}
+              </div>
+            </div>
+
+            <div className="mt-3 h-[310px] w-full">
+              <PlotlyChart
+                data={previewPlot.data}
+                layout={previewPlot.layout}
+                onHoverPoint={(pt) => setHoverCoord(pt ? { x: pt.x, y: pt.y } : null)}
+                className="h-full w-full"
+              />
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 border-t border-violet-100 pt-4 sm:grid-cols-3">
+              {preset === 'harmonic' ? (
+                <div>
+                  <label className="block text-xs font-medium text-slate-600">
+                    Expression f(x)
+                  </label>
+                  <input
+                    type="text"
+                    value={customExpr}
+                    onChange={(e) => setCustomExpr(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-violet-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-col justify-center">
+                  <span className="text-xs font-medium text-slate-600">Curve Mode</span>
+                  <span className="mt-1 font-mono text-xs text-violet-800">
+                    {preset === 'lissajous' ? 'Parametric (t ∈ [0, 2π])' : 'Polar (θ ∈ [0, 2π])'}
+                  </span>
+                </div>
+              )}
+
+              <div>
+                <div className="flex justify-between text-xs font-medium text-slate-600">
+                  <span>Amplitude a</span>
+                  <span className="font-mono text-violet-800 tabular-nums">{paramA.toFixed(1)}</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={4}
+                  step={0.1}
+                  value={paramA}
+                  onChange={(e) => setParamA(Number(e.target.value))}
+                  className="mt-2 w-full accent-violet-700"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs font-medium text-slate-600">
+                  <span>Frequency b</span>
+                  <span className="font-mono text-violet-800 tabular-nums">
+                    {preset === 'polar-rose' ? Math.round(paramB) : paramB.toFixed(1)}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={1}
+                  max={7}
+                  step={preset === 'polar-rose' ? 1 : 0.1}
+                  value={paramB}
+                  onChange={(e) => setParamB(Number(e.target.value))}
+                  className="mt-2 w-full accent-indigo-600"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Mathematics Tools Showcase */}
+      <section id="tools" className="mx-auto max-w-7xl px-6 py-20">
+        <div className="max-w-2xl">
+          <p className="text-sm font-medium text-violet-700">Mathematical Workspace</p>
+          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-950 [text-wrap:balance]">
+            Six synchronized laboratories inside one scientific interface
+          </h2>
+          <p className="mt-3 text-base text-slate-600">
+            Move seamlessly between symbolic evaluation, interactive geometry, matrix transformations, calculus approximations, and statistical inference.
+          </p>
+        </div>
+
+        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {TOOLS_SHOWCASE.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <div
+                key={tool.num}
+                className="flex flex-col justify-between rounded-xl border border-violet-200/80 bg-white p-6 transition-colors hover:border-violet-400"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs text-slate-500">
+                    <span className="font-mono font-medium text-violet-700">{tool.num}.</span>
+                    <Icon className="h-5 w-5 text-indigo-600" />
+                  </div>
+                  <h3 className="mt-4 font-display text-lg font-semibold text-slate-950">
+                    {tool.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{tool.desc}</p>
+                </div>
+                <div className="mt-6 pt-4 border-t border-violet-100">
+                  <button
+                    type="button"
