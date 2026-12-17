@@ -461,3 +461,119 @@ export function StatisticsLab({ collections, onSaveCalculation }: StatisticsLabP
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700">Distribution Family</label>
+                <select
+                  value={distType}
+                  onChange={(e) =>
+                    setDistType(e.target.value as 'normal' | 'binomial' | 'poisson' | 'uniform')
+                  }
+                  className="mt-1 w-full rounded-lg border border-violet-200 bg-white px-3 py-2 text-xs font-medium"
+                >
+                  <option value="normal">Normal Distribution N(μ, σ²)</option>
+                  <option value="binomial">Binomial Distribution B(n, p)</option>
+                  <option value="poisson">Poisson Distribution Pois(λ)</option>
+                  <option value="uniform">Continuous Uniform U(a, b)</option>
+                </select>
+              </div>
+
+              {distType === 'normal' && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="flex justify-between text-xs">
+                      <span>Mean μ</span>
+                      <span className="font-mono font-semibold">{mu}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={-5}
+                      max={5}
+                      step={0.25}
+                      value={mu}
+                      onChange={(e) => setMu(Number(e.target.value))}
+                      className="w-full accent-violet-700"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs">
+                      <span>Std Dev σ</span>
+                      <span className="font-mono font-semibold">{sigma}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.3}
+                      max={3}
+                      step={0.1}
+                      value={sigma}
+                      onChange={(e) => setSigma(Number(e.target.value))}
+                      className="w-full accent-violet-700"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-violet-100">
+                    <div>
+                      <label className="block text-[11px] text-slate-600">Lower a</label>
+                      <input
+                        type="number"
+                        step="0.25"
+                        value={probA}
+                        onChange={(e) => setProbA(Number(e.target.value))}
+                        className="mt-1 w-full rounded border border-violet-200 px-2 py-1 font-mono text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-600">Upper b</label>
+                      <input
+                        type="number"
+                        step="0.25"
+                        value={probB}
+                        onChange={(e) => setProbB(Number(e.target.value))}
+                        className="mt-1 w-full rounded border border-violet-200 px-2 py-1 font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {distType === 'binomial' && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="flex justify-between text-xs">
+                      <span>Trials n</span>
+                      <span className="font-mono font-semibold">{binomN}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1}
+                      max={30}
+                      step={1}
+                      value={binomN}
+                      onChange={(e) => setBinomN(Number(e.target.value))}
+                      className="w-full accent-violet-700"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs">
+                      <span>Probability p</span>
+                      <span className="font-mono font-semibold">{binomP.toFixed(2)}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.05}
+                      max={0.95}
+                      step={0.05}
+                      value={binomP}
+                      onChange={(e) => setBinomP(Number(e.target.value))}
+                      className="w-full accent-violet-700"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {distType === 'poisson' && (
+                <div>
+                  <div className="flex justify-between text-xs">
+                    <span>Rate λ</span>
+                    <span className="font-mono font-semibold">{lambda}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={15}
