@@ -766,3 +766,131 @@ export function GraphingCalculator({
                 className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
               >
                 <Save className="h-3.5 w-3.5" />
+                <span>{editingId ? 'Update' : 'Save Graph'}</span>
+              </button>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={() => void handleSave(true)}
+                  className="rounded-md border border-violet-200 px-2.5 py-1.5 text-xs font-semibold text-violet-800 hover:bg-violet-50 cursor-pointer"
+                >
+                  Save Copy
+                </button>
+              )}
+            </div>
+          </div>
+
+          {saveNotice && (
+            <div className="mt-2 rounded-md bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
+              {saveNotice}
+            </div>
+          )}
+
+          <div className="mt-3 h-[430px] w-full">
+            <PlotlyChart
+              ref={chartRef}
+              data={traces}
+              layout={layout}
+              onHoverPoint={(pt) => setHoverPoint(pt)}
+              onRelayout={(ev) => {
+                const x0 = ev['xaxis.range[0]'];
+                const x1 = ev['xaxis.range[1]'];
+                const y0 = ev['yaxis.range[0]'];
+                const y1 = ev['yaxis.range[1]'];
+                if (typeof x0 === 'number' && typeof x1 === 'number' && x0 < x1) {
+                  setXRange([x0, x1]);
+                }
+                if (typeof y0 === 'number' && typeof y1 === 'number' && y0 < y1) {
+                  setYRange([y0, y1]);
+                }
+              }}
+              className="h-full w-full"
+            />
+          </div>
+
+          {traces.length === 0 && (
+            <div className="mt-2 rounded-md border border-violet-100 bg-violet-50/40 px-3 py-2 text-xs text-slate-600">
+              No active valid curves are currently visible on the canvas.
+            </div>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-4 border-t border-violet-100 pt-3 text-xs text-slate-600">
+            <div className="font-mono tabular-nums">
+              {hoverPoint
+                ? `Cursor: (${hoverPoint.x.toFixed(4)}, ${hoverPoint.y.toFixed(4)}) ${
+                    hoverPoint.name ? `· ${hoverPoint.name}` : ''
+                  }`
+                : 'Hover any plotted curve to inspect exact cursor coordinates'}
+            </div>
+            <div className="font-mono tabular-nums text-slate-500">
+              Domain [{xRange[0].toFixed(2)}, {xRange[1].toFixed(2)}] × [{yRange[0].toFixed(2)},{' '}
+              {yRange[1].toFixed(2)}]
+            </div>
+          </div>
+        </div>
+
+        {/* Coordinate Inspector & Automatic Intersections */}
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="rounded-xl border border-violet-200 bg-white p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-sm font-semibold text-slate-950">
+                Point Inspector f(x₀)
+              </h3>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs text-slate-500">x₀ =</span>
+                <input
+                  type="number"
+                  step="0.25"
+                  value={inspectXInput}
+                  onChange={(e) => setInspectXInput(e.target.value)}
+                  className="w-20 rounded border border-violet-200 px-2 py-1 font-mono text-xs text-slate-900"
+                />
+              </div>
+            </div>
+            <div className="mt-3 divide-y divide-violet-50 text-xs">
+              {inspectedValues.length === 0 ? (
+                <div className="py-3 text-slate-500">Add an active Cartesian function to inspect points.</div>
+              ) : (
+                inspectedValues.map((item, idx) => (
+                  <div key={idx} className="flex items-center justify-between py-2">
+                    <span className="font-mono text-slate-700 truncate max-w-[180px]">{item.expr}</span>
+                    <span className="font-mono font-semibold text-indigo-900 tabular-nums">
+                      {item.y !== null ? `f(${inspectX}) = ${formatNumber(item.y, 6)}` : 'Undefined'}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-violet-200 bg-white p-5">
+            <h3 className="font-display text-sm font-semibold text-slate-950">
+              Detected Intersections ({intersections.length})
+            </h3>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              Numerical bisection refinement across visible Cartesian pairs
+            </p>
+            <div className="mt-3 divide-y divide-violet-50 text-xs max-h-36 overflow-y-auto">
+              {intersections.length === 0 ? (
+                <div className="py-3 text-slate-500">
+                  No intersections found in [{xRange[0].toFixed(1)}, {xRange[1].toFixed(1)}].
+                </div>
+              ) : (
+                intersections.map((pt, idx) => (
+                  <div key={idx} className="flex items-center justify-between py-2">
+                    <span className="text-slate-600 truncate max-w-[160px]">
+                      {pt.eqA} ∩ {pt.eqB}
+                    </span>
+                    <span className="font-mono font-semibold text-rose-700 tabular-nums">
+                      ({formatNumber(pt.x, 5)}, {formatNumber(pt.y, 5)})
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
