@@ -111,3 +111,116 @@ export function LandingPage({ currentUser, onNavigate }: LandingPageProps) {
       try {
         const sampled = sampleCartesian(customExpr, -8, 8, params, 360);
         const envelope = sampleCartesian('a * exp(-0.08 * x^2)', -8, 8, params, 240);
+        const texExpr = expressionToLatex(customExpr);
+        return {
+          formulaLatex: `y = ${texExpr} \\quad (a=${paramA.toFixed(1)},\\; b=${paramB.toFixed(1)})`,
+          data: [
+            {
+              x: sampled.x,
+              y: sampled.y,
+              type: 'scatter',
+              mode: 'lines',
+              name: 'f(x)',
+              line: { color: '#6D28D9', width: 2.75 },
+            },
+            {
+              x: envelope.x,
+              y: envelope.y,
+              type: 'scatter',
+              mode: 'lines',
+              name: 'Envelope',
+              line: { color: '#818CF8', width: 1.5, dash: 'dash' },
+            },
+          ],
+          layout: {
+            xaxis: { range: [-8, 8], gridcolor: '#EDE9FE', zerolinecolor: '#CBD5E1', title: { text: 'x' } },
+            yaxis: { range: [-4.5, 4.5], gridcolor: '#EDE9FE', zerolinecolor: '#CBD5E1', title: { text: 'y' } },
+            showlegend: true,
+            legend: { orientation: 'h', y: 1.12 },
+          },
+        };
+      } catch {
+        return {
+          formulaLatex: '\\text{Invalid expression — check syntax (e.g. a * sin(b * x))}',
+          data: [],
+          layout: {
+            xaxis: { range: [-8, 8], gridcolor: '#EDE9FE', zerolinecolor: '#CBD5E1' },
+            yaxis: { range: [-4.5, 4.5], gridcolor: '#EDE9FE', zerolinecolor: '#CBD5E1' },
+          },
+        };
+      }
+    }
+
+    if (preset === 'lissajous') {
+      const sampled = sampleParametric('a * sin(b * t)', 'a * sin(2 * t)', 0, 2 * Math.PI, params, 480);
+      return {
+        formulaLatex: `x(t) = ${paramA.toFixed(1)}\\sin(${paramB.toFixed(1)}t),\\; y(t) = ${paramA.toFixed(1)}\\sin(2t)`,
+        data: [
+          {
+            x: sampled.x,
+            y: sampled.y,
+            type: 'scatter',
+            mode: 'lines',
+            name: 'Lissajous',
+            line: { color: '#4F46E5', width: 2.5 },
+          },
+        ],
+        layout: {
+          xaxis: { range: [-4.5, 4.5], gridcolor: '#EDE9FE', zerolinecolor: '#CBD5E1', scaleanchor: 'y' },
+          yaxis: { range: [-4.5, 4.5], gridcolor: '#EDE9FE', zerolinecolor: '#CBD5E1' },
+          showlegend: false,
+        },
+      };
+    }
+
+    const polar = samplePolar('a * cos(b * theta)', 0, 2 * Math.PI, { a: paramA, b: Math.round(paramB) }, 500);
+    return {
+      formulaLatex: `r(\\theta) = ${paramA.toFixed(1)}\\cos(${Math.round(paramB)}\\theta)`,
+      data: [
+        {
+          x: polar.x,
+          y: polar.y,
+          type: 'scatter',
+          mode: 'lines',
+          name: 'Polar Rose',
+          line: { color: '#7C3AED', width: 2.5 },
+          fill: 'toself',
+          fillcolor: 'rgba(124, 58, 237, 0.08)',
+        },
+      ],
+      layout: {
+        xaxis: { range: [-4.5, 4.5], gridcolor: '#EDE9FE', zerolinecolor: '#CBD5E1', scaleanchor: 'y' },
+        yaxis: { range: [-4.5, 4.5], gridcolor: '#EDE9FE', zerolinecolor: '#CBD5E1' },
+        showlegend: false,
+      },
+    };
+  }, [preset, paramA, paramB, customExpr]);
+
+  return (
+    <div className="min-h-screen bg-white text-slate-900">
+      {/* Top Bar Contract: [Brand title, one line] — [4–5 nav links] — [1 primary action] */}
+      <header className="sticky top-0 z-40 border-b border-violet-100 bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-4">
+          <button
+            type="button"
+            onClick={() => onNavigate('landing')}
+            className="font-display text-xl font-bold tracking-tight text-indigo-950 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            MathSphere
+          </button>
+
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+            <a href="#tools" className="hover:text-violet-700 transition-colors whitespace-nowrap shrink-0">
+              Tools
+            </a>
+            <a href="#learning" className="hover:text-violet-700 transition-colors whitespace-nowrap shrink-0">
+              Learning
+            </a>
+            <a href="#use-cases" className="hover:text-violet-700 transition-colors whitespace-nowrap shrink-0">
+              Use Cases
+            </a>
+            <a href="#faq" className="hover:text-violet-700 transition-colors whitespace-nowrap shrink-0">
+              FAQ
+            </a>
+            {!currentUser && (
+              <button
