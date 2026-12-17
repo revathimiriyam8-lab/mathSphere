@@ -371,3 +371,128 @@ export function LinearAlgebraLab({ collections, onSaveCalculation }: LinearAlgeb
 
             {/* Matrix B */}
             <div>
+              <div className="mb-2 text-xs font-semibold text-indigo-950">Matrix B</div>
+              <div
+                className="grid gap-1.5"
+                style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
+              >
+                {matB.map((row, r) =>
+                  row.map((val, c) => (
+                    <input
+                      key={`b-${r}-${c}`}
+                      type="number"
+                      step="any"
+                      value={val}
+                      onChange={(e) => {
+                        const raw = Number(e.target.value);
+                        const v = Number.isFinite(raw) ? raw : 0;
+                        setMatB((prev) =>
+                          prev.map((rw, ri) =>
+                            ri === r ? rw.map((cell, ci) => (ci === c ? v : cell)) : rw
+                          )
+                        );
+                      }}
+                      className="rounded-md border border-slate-200 px-2 py-1.5 text-center font-mono text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+                    />
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Operations Grid */}
+            <div className="space-y-2 border-t border-violet-100 pt-4">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-slate-700">Operations</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] text-slate-500">Scalar k:</span>
+                  <input
+                    type="number"
+                    step="any"
+                    value={scalar}
+                    onChange={(e) => {
+                      const raw = Number(e.target.value);
+                      setScalar(Number.isFinite(raw) ? raw : 0);
+                    }}
+                    className="w-14 rounded border border-violet-200 px-1.5 py-0.5 font-mono text-xs text-center"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { op: 'add', label: 'A + B' },
+                    { op: 'sub', label: 'A − B' },
+                    { op: 'mul', label: 'A · B' },
+                    { op: 'scaleA', label: 'k · A' },
+                    { op: 'transA', label: 'Aᵀ' },
+                    { op: 'detA', label: 'det(A)' },
+                    { op: 'invA', label: 'A⁻¹' },
+                    { op: 'traceA', label: 'tr(A)' },
+                    { op: 'rankA', label: 'rank(A)' },
+                    { op: 'rrefA', label: 'RREF(A)' },
+                    { op: 'eigenA', label: 'Eigen(A)' },
+                  ] as const
+                ).map((btn) => (
+                  <button
+                    key={btn.op}
+                    type="button"
+                    onClick={() => runMatrixOp(btn.op)}
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-violet-200 bg-violet-50/50 py-2 font-mono text-xs font-semibold text-indigo-950 hover:bg-violet-100 cursor-pointer"
+                  >
+                    <Play className="h-3 w-3 text-violet-700" />
+                    <span>{btn.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {matError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+                {matError}
+              </div>
+            )}
+          </div>
+
+          {/* Matrix Output & Geometric Visualization */}
+          <div className="lg:col-span-7 space-y-5">
+            <div className="rounded-xl border border-violet-200 bg-white p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-violet-100 pb-3">
+                <div>
+                  <div className="text-xs font-medium text-violet-700">
+                    {matResult ? (matResult.isExact ? 'Exact Value' : 'Numerical Approximation') : 'Ready'}
+                  </div>
+                  <h3 className="font-display text-base font-bold text-slate-950">
+                    {matResult?.operationLabel || 'Select an operation'}
+                  </h3>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <select
+                    value={collectionId}
+                    onChange={(e) => setCollectionId(e.target.value)}
+                    className="rounded-md border border-violet-200 bg-white px-2 py-1.5 text-xs"
+                  >
+                    <option value="">No collection</option>
+                    {collections.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!matResult}
+                    onClick={() => void handleSave()}
+                    className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>Save</span>
+                  </button>
+                </div>
+              </div>
+
+              {saveNotice && (
+                <div className="rounded-md bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
+                  {saveNotice}
+                </div>
