@@ -254,3 +254,131 @@ export function GraphingCalculator({
       } catch {
         inspected.push({ expr: eq.expression, y: null, color: eq.color });
       }
+    });
+
+    if (inspectMarkerX.length > 0) {
+      plotTraces.push({
+        x: inspectMarkerX,
+        y: inspectMarkerY,
+        type: 'scatter',
+        mode: 'markers',
+        name: `Inspect x=${inspectX}`,
+        marker: { color: '#0EA5E9', size: 8, symbol: 'diamond', line: { color: '#FFFFFF', width: 1.5 } },
+      });
+    }
+
+    return {
+      traces: plotTraces,
+      errors: eqErrors,
+      intersections: foundIntersections,
+      inspectedValues: inspected,
+    };
+  }, [equations, xRange, paramMap, inspectX]);
+
+  const layout = useMemo<Partial<Layout>>(
+    () => ({
+      dragmode: 'pan',
+      xaxis: {
+        range: xRange,
+        showgrid: showGrid,
+        gridcolor: '#EDE9FE',
+        zerolinecolor: '#94A3B8',
+        zerolinewidth: 1.5,
+      },
+      yaxis: {
+        range: yRange,
+        showgrid: showGrid,
+        gridcolor: '#EDE9FE',
+        zerolinecolor: '#94A3B8',
+        zerolinewidth: 1.5,
+      },
+      legend: { orientation: 'h', y: 1.1 },
+    }),
+    [xRange, yRange, showGrid]
+  );
+
+  const zoomBy = (factor: number) => {
+    const cx = 0.5 * (xRange[0] + xRange[1]);
+    const cy = 0.5 * (yRange[0] + yRange[1]);
+    const hx = 0.5 * (xRange[1] - xRange[0]) * factor;
+    const hy = 0.5 * (yRange[1] - yRange[0]) * factor;
+    setXRange([Number((cx - hx).toFixed(3)), Number((cx + hx).toFixed(3))]);
+    setYRange([Number((cy - hy).toFixed(3)), Number((cy + hy).toFixed(3))]);
+  };
+
+  const addEquation = (type: GraphEquationItem['type']) => {
+    const color = PALETTE[equations.length % PALETTE.length];
+    const item: GraphEquationItem =
+      type === 'cartesian'
+        ? { id: `eq_${Date.now()}`, type, expression: 'cos(x)', color, visible: true, lineStyle: 'solid' }
+        : type === 'parametric'
+        ? {
+            id: `eq_${Date.now()}`,
+            type,
+            expression: '3 * cos(t)',
+            expressionY: '3 * sin(2 * t)',
+            color,
+            visible: true,
+            lineStyle: 'solid',
+            tMin: 0,
+            tMax: 6.283,
+          }
+        : {
+            id: `eq_${Date.now()}`,
+            type,
+            expression: '2 * sin(4 * theta)',
+            color,
+            visible: true,
+            lineStyle: 'solid',
+            tMin: 0,
+            tMax: 6.283,
+          };
+    setEquations((prev) => [...prev, item]);
+  };
+
+  const addParameter = () => {
+    const clean = newParamName.trim().replace(/[^a-zA-Z]/g, '').slice(0, 4);
+    if (!clean || clean === 'x' || clean === 't' || parameters.some((p) => p.name === clean)) {
+      return;
+    }
+    setParameters((prev) => [...prev, { name: clean, value: 1, min: -5, max: 5, step: 0.1 }]);
+    setNewParamName('');
+  };
+
+  const resetToNewGraph = () => {
+    setEditingId(undefined);
+    setTitle('New Function Exploration');
+    setCollectionId('');
+    setEquations([
+      {
+        id: `eq_${Date.now()}`,
+        type: 'cartesian',
+        expression: 'sin(x)',
+        color: '#6D28D9',
+        visible: true,
+        lineStyle: 'solid',
+      },
+    ]);
+    setXRange([-8, 8]);
+    setYRange([-5, 5]);
+    setSaveNotice(null);
+  };
+
+  const handleSave = async (asNew = false) => {
+    await onSaveGraph({
+      id: asNew ? undefined : editingId,
+      title: asNew ? `${title.trim() || 'Untitled Graph'} (Copy)` : title.trim() || 'Untitled Graph',
+      equations,
+      parameters,
+      xRange,
+      yRange,
+      collectionId: collectionId || undefined,
+    });
+    setSaveNotice(asNew ? 'Saved as a new graph in IndexedDB.' : 'Graph saved to IndexedDB.');
+    setTimeout(() => setSaveNotice(null), 2500);
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* Left Equation & Parameter Dock */}
+      <div className="lg:col-span-4 space-y-5">
