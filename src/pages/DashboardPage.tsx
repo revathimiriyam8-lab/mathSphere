@@ -257,3 +257,132 @@ export function DashboardPage({
 
           <button
             type="button"
+            onClick={() => onNavigate('settings')}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+
+      {statusMessage && (
+        <div className="flex items-center justify-between rounded-lg border border-violet-200 bg-violet-50 px-4 py-2.5 text-xs font-medium text-violet-900">
+          <span>{statusMessage}</span>
+          <button
+            type="button"
+            onClick={() => setStatusMessage(null)}
+            className="text-violet-700 hover:underline cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {matchingFormulas.length > 0 && (
+        <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-4">
+          <div className="text-xs font-semibold text-violet-800">
+            Matching Formula References ({matchingFormulas.length})
+          </div>
+          <div className="mt-2 flex flex-wrap gap-3">
+            {matchingFormulas.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => onNavigate('learn')}
+                className="rounded-lg border border-violet-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:border-violet-400 cursor-pointer"
+              >
+                {f.name} · {f.category}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Favorite Tools & Learning Progress Strip */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8 rounded-xl border border-violet-200 bg-white p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-semibold text-slate-950">
+              Mathematics Workspace Tools
+            </h2>
+            <span className="text-xs text-slate-500">Click star to pin favorites</span>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+            {(Object.keys(MODULE_META) as WorkspaceModuleId[]).map((modId) => {
+              const meta = MODULE_META[modId];
+              const Icon = meta.icon;
+              const isFav = user.preferences.favoriteTools.includes(modId);
+              return (
+                <div
+                  key={modId}
+                  className={`flex flex-col justify-between rounded-lg border p-3.5 transition-colors ${
+                    isFav ? 'border-violet-300 bg-violet-50/40' : 'border-slate-200 bg-white'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onOpenModule(modId)}
+                      className="flex items-center gap-2 text-left cursor-pointer"
+                    >
+                      <Icon className="h-4 w-4 text-indigo-600 shrink-0" />
+                      <span className="text-sm font-semibold text-slate-900 hover:text-violet-700">
+                        {meta.label}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Favorite ${meta.label}`}
+                      onClick={() => void toggleFavoriteTool(modId)}
+                      className="text-slate-400 hover:text-amber-500 cursor-pointer"
+                    >
+                      <Star className={`h-4 w-4 ${isFav ? 'fill-amber-400 text-amber-500' : ''}`} />
+                    </button>
+                  </div>
+                  <p className="mt-1.5 text-xs text-slate-500">{meta.shortDesc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Learning Progress Card */}
+        <div className="lg:col-span-4 rounded-xl border border-violet-200 bg-white p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-base font-semibold text-slate-950">
+                Learning Progress
+              </h2>
+              <span className="font-mono text-sm font-bold text-violet-700 tabular-nums">
+                {completionPct}%
+              </span>
+            </div>
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-violet-100">
+              <div
+                className="h-full bg-indigo-600 transition-all"
+                style={{ width: `${completionPct}%` }}
+              />
+            </div>
+
+            <div className="mt-5 grid grid-cols-3 gap-2 border-y border-violet-100 py-3 text-center">
+              <div>
+                <div className="font-mono text-lg font-bold text-slate-900 tabular-nums">
+                  {progress.completedTopicIds.length}/{LEARNING_TOPICS.length}
+                </div>
+                <div className="text-[11px] text-slate-500">Topics</div>
+              </div>
+              <div>
+                <div className="font-mono text-lg font-bold text-slate-900 tabular-nums">
+                  {progress.solvedProblemIds.length}
+                </div>
+                <div className="text-[11px] text-slate-500">Problems</div>
+              </div>
+              <div>
+                <div className="font-mono text-lg font-bold text-slate-900 tabular-nums">
+                  {progress.quizAttempts.length}
+                </div>
+                <div className="text-[11px] text-slate-500">Quizzes</div>
+              </div>
+            </div>
+
