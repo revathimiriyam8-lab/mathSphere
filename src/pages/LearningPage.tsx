@@ -131,3 +131,136 @@ export function LearningPage({
       setQuizError(`Please answer all ${topic.quiz.length} questions before submitting.`);
       return;
     }
+    let score = 0;
+    topic.quiz.forEach((q) => {
+      if (quizSelections[q.id] === q.correctIndex) score++;
+    });
+    setQuizScores((prev) => ({ ...prev, [topic.id]: { score, total: topic.quiz.length } }));
+    setQuizSubmitted((prev) => ({ ...prev, [topic.id]: true }));
+    await onProgressChange({
+      ...progress,
+      quizAttempts: [
+        ...progress.quizAttempts,
+        {
+          topicId: topic.id,
+          score,
+          total: topic.quiz.length,
+          completedAt: new Date().toISOString(),
+        },
+      ],
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const handleRetakeQuiz = (topic: LearningTopic) => {
+    setQuizError(null);
+    setQuizSubmitted((prev) => ({ ...prev, [topic.id]: false }));
+    setQuizSelections((prev) => {
+      const next = { ...prev };
+      topic.quiz.forEach((q) => delete next[q.id]);
+      return next;
+    });
+  };
+
+  const startEditNote = (note: StudyNote) => {
+    setEditingNoteId(note.id);
+    setNoteTitle(note.title);
+    setNoteContent(note.content);
+    setNoteLatex(note.latexFormula || '');
+    setNoteCollectionId(note.collectionId || '');
+    setNoteError(null);
+  };
+
+  const cancelEditNote = () => {
+    setEditingNoteId(null);
+    setNoteTitle('');
+    setNoteContent('');
+    setNoteLatex('');
+    setNoteCollectionId('');
+    setNoteError(null);
+  };
+
+  const handleSaveNote = async () => {
+    setNoteError(null);
+    if (!noteTitle.trim() || !noteContent.trim()) {
+      setNoteError('Please enter both a note title and note content.');
+      return;
+    }
+    setSavingNote(true);
+    try {
+      const existing = editingNoteId ? notes.find((n) => n.id === editingNoteId) : undefined;
+      const now = new Date().toISOString();
+      await dbService.saveNote({
+        id: existing ? existing.id : `note_${crypto.randomUUID()}`,
+        userId: user.id,
+        title: noteTitle.trim(),
+        content: noteContent.trim(),
+        latexFormula: noteLatex.trim() || undefined,
+        topicId: existing?.topicId ?? activeTopic.id,
+        collectionId: noteCollectionId || undefined,
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+      });
+      cancelEditNote();
+      await onRefreshNotes();
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const handleDeleteNote = async (id: string) => {
+    if (editingNoteId === id) cancelEditNote();
+    await dbService.deleteNote(id);
+    await onRefreshNotes();
+  };
+
+  const filteredTopics =
+    categoryFilter === 'All'
+      ? LEARNING_TOPICS
+      : LEARNING_TOPICS.filter((t) => t.category === categoryFilter);
+
+  const filteredFormulas = FORMULA_LIBRARY.filter(
+    (f) =>
+      !formulaSearch.trim() ||
+      f.name.toLowerCase().includes(formulaSearch.toLowerCase()) ||
+      f.category.toLowerCase().includes(formulaSearch.toLowerCase()) ||
+      f.notes.toLowerCase().includes(formulaSearch.toLowerCase())
+  );
+
+  return (
+    <div className="mx-auto max-w-7xl px-6 py-8 space-y-6">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950">
+            Learning Environment
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {progress.completedTopicIds.length} of {LEARNING_TOPICS.length} topics completed ·{' '}
+            {progress.solvedProblemIds.length} practice problems solved · {notes.length} saved notes
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-violet-100/70 p-1">
+          {(
+            [
+              { id: 'topics', label: 'Topics & Examples', icon: BookOpen },
+              { id: 'practice', label: 'Practice Problems', icon: HelpCircle },
+              { id: 'quizzes', label: 'Quizzes', icon: ClipboardCheck },
+              { id: 'formulas', label: 'Formula Library', icon: Library },
+              { id: 'notes', label: 'Saved Notes', icon: FilePlus2 },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeTab === tab.id
+                    ? 'bg-white text-violet-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-950'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
