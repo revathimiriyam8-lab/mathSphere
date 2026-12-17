@@ -620,3 +620,127 @@ export function LinearAlgebraLab({ collections, onSaveCalculation }: LinearAlgeb
                     <div key={axis}>
                       <label className="block font-mono text-[11px] text-slate-500">v_{axis}</label>
                       <input
+                        type="number"
+                        step="any"
+                        value={vecV[idx]}
+                        onChange={(e) => {
+                          const raw = Number(e.target.value);
+                          const v = Number.isFinite(raw) ? raw : 0;
+                          setVecV((prev) => prev.map((x, i) => (i === idx ? v : x)));
+                        }}
+                        className="mt-1 w-full rounded-md border border-violet-200 px-2.5 py-1.5 font-mono text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="divide-y divide-violet-100 border-t border-violet-100 pt-3 text-xs">
+              <div className="flex justify-between py-2">
+                <span className="text-slate-600">Magnitude ‖u‖, ‖v‖</span>
+                <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                  {formatNumber(vecAnalysis.normU, 5)}, {formatNumber(vecAnalysis.normV, 5)}
+                </span>
+              </div>
+              <div className="flex justify-between py-2">
+                <span className="text-slate-600">u + v</span>
+                <span className="font-mono font-semibold text-slate-900">
+                  [{vecAnalysis.sum.map((x) => formatNumber(x, 4)).join(', ')}]
+                </span>
+              </div>
+              <div className="flex justify-between py-2">
+                <span className="text-slate-600">Dot Product (u · v)</span>
+                <span className="font-mono font-semibold text-violet-800 tabular-nums">
+                  {formatNumber(vecAnalysis.dot, 6)}
+                </span>
+              </div>
+              <div className="flex justify-between py-2">
+                <span className="text-slate-600">Angle θ</span>
+                <span className="font-mono font-semibold text-indigo-800 tabular-nums">
+                  {formatNumber(vecAnalysis.angleDeg, 4)}° ({formatNumber(vecAnalysis.angleRad, 4)} rad)
+                </span>
+              </div>
+              <div className="flex justify-between py-2">
+                <span className="text-slate-600">Projection proj_v(u)</span>
+                <span className="font-mono font-semibold text-emerald-700">
+                  [{vecAnalysis.projUonV.map((x) => formatNumber(x, 4)).join(', ')}]
+                </span>
+              </div>
+              {vecAnalysis.cross && (
+                <div className="flex justify-between py-2">
+                  <span className="text-slate-600">Cross Product (u × v)</span>
+                  <span className="font-mono font-semibold text-rose-700">
+                    [{vecAnalysis.cross.map((x) => formatNumber(x, 4)).join(', ')}]
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <select
+                value={collectionId}
+                onChange={(e) => setCollectionId(e.target.value)}
+                className="rounded-md border border-violet-200 bg-white px-2 py-2 text-xs"
+              >
+                <option value="">No collection</option>
+                {collections.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => void handleSave()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>Save Vector Analysis</span>
+              </button>
+            </div>
+            {saveNotice && (
+              <div className="rounded-md bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
+                {saveNotice}
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-7 rounded-xl border border-violet-200 bg-white p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-display text-sm font-semibold text-slate-950">
+                {vecDim === 2 ? '2D Vector Geometry' : '3D Vector Space & Cross Product'}
+              </h3>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => void chartRef.current?.exportImage('png', 'vector-plot')}
+                  className="inline-flex items-center gap-1 rounded border border-violet-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-violet-50 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 text-violet-700" />
+                  <span>PNG</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void chartRef.current?.exportImage('svg', 'vector-plot')}
+                  className="inline-flex items-center gap-1 rounded border border-violet-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-violet-50 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 text-violet-700" />
+                  <span>SVG</span>
+                </button>
+              </div>
+            </div>
+            <div className="h-[420px] w-full">
+              <PlotlyChart
+                ref={chartRef}
+                data={vectorPlot.data}
+                layout={vectorPlot.layout}
+                className="h-full w-full"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
