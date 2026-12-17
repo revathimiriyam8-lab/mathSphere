@@ -359,3 +359,123 @@ export default function App() {
   if (!currentUser || !currentSession) {
     return (
       <AuthPages
+        mode="login"
+        redirectNotice={redirectNotice || 'Sign in required to access the MathSphere workspace.'}
+        onNavigate={(r) => navigate(r)}
+        onAuthenticated={(u, s) => void handleAuthenticated(u, s)}
+      />
+    );
+  }
+
+  return (
+    <WorkspaceShell
+      user={currentUser}
+      route={route}
+      activeModule={activeModule}
+      onNavigate={(r) => navigate(r)}
+      onSelectModule={(mod) => handleOpenModule(mod)}
+      onExportWorkspaceJson={() => void handleExportWorkspaceJson()}
+      onLogout={() => void handleLogout()}
+    >
+      {route === 'dashboard' && (
+        <DashboardPage
+          user={currentUser}
+          calculations={calculations}
+          graphs={graphs}
+          collections={collections}
+          notes={notes}
+          progress={progress}
+          onRefreshData={() => loadUserData(currentUser.id)}
+          onUpdateUser={handleUpdateUser}
+          onOpenModule={handleOpenModule}
+          onNavigate={(r) => navigate(r)}
+        />
+      )}
+
+      {route === 'learn' && (
+        <LearningPage
+          user={currentUser}
+          progress={progress}
+          notes={notes}
+          collections={collections}
+          onProgressChange={async (next) => {
+            await dbService.saveLearningProgress(next);
+            setProgress(next);
+          }}
+          onRefreshNotes={() => loadUserData(currentUser.id)}
+          onOpenInLab={(mod, expr) => handleOpenModule(mod, { expr })}
+        />
+      )}
+
+      {route === 'settings' && (
+        <SettingsPage
+          user={currentUser}
+          currentSession={currentSession}
+          onUserUpdated={(u) => setCurrentUser(u)}
+          onSessionUpdated={(s) => setCurrentSession(s)}
+          onRefreshData={() => loadUserData(currentUser.id)}
+          onLoggedOut={() => {
+            setCurrentUser(null);
+            setCurrentSession(null);
+            navigate('landing');
+          }}
+        />
+      )}
+
+      {route === 'workspace' && (
+        <div className="mx-auto max-w-7xl">
+          {activeModule === 'scientific' && (
+            <ScientificCalculator
+              user={currentUser}
+              initialExpr={presetExpr}
+              history={calculations}
+              collections={collections}
+              onSaveCalculation={handleSaveCalculation}
+              onDeleteCalculation={handleDeleteCalculation}
+            />
+          )}
+
+          {activeModule === 'graphing' && (
+            <GraphingCalculator
+              user={currentUser}
+              initialGraph={presetGraph}
+              initialExpr={presetExpr}
+              collections={collections}
+              onSaveGraph={handleSaveGraph}
+            />
+          )}
+
+          {activeModule === 'equations' && (
+            <EquationSolver
+              initialExpr={presetExpr}
+              collections={collections}
+              onSaveCalculation={handleSaveCalculation}
+            />
+          )}
+
+          {activeModule === 'linear-algebra' && (
+            <LinearAlgebraLab
+              collections={collections}
+              onSaveCalculation={handleSaveCalculation}
+            />
+          )}
+
+          {activeModule === 'calculus' && (
+            <CalculusLab
+              initialExpr={presetExpr}
+              collections={collections}
+              onSaveCalculation={handleSaveCalculation}
+            />
+          )}
+
+          {activeModule === 'statistics' && (
+            <StatisticsLab
+              collections={collections}
+              onSaveCalculation={handleSaveCalculation}
+            />
+          )}
+        </div>
+      )}
+    </WorkspaceShell>
+  );
+}
