@@ -577,3 +577,119 @@ export function StatisticsLab({ collections, onSaveCalculation }: StatisticsLabP
                     type="range"
                     min={0.5}
                     max={15}
+                    step={0.5}
+                    value={lambda}
+                    onChange={(e) => setLambda(Number(e.target.value))}
+                    className="w-full accent-violet-700"
+                  />
+                </div>
+              )}
+
+              {distType === 'uniform' && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-slate-600">Lower a</label>
+                    <input
+                      type="number"
+                      value={uniA}
+                      onChange={(e) => setUniA(Number(e.target.value))}
+                      className="mt-1 w-full rounded border border-violet-200 px-2.5 py-1.5 font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-600">Upper b</label>
+                    <input
+                      type="number"
+                      value={uniB}
+                      onChange={(e) => setUniB(Number(e.target.value))}
+                      className="mt-1 w-full rounded border border-violet-200 px-2.5 py-1.5 font-mono text-xs"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {'error' in distributionAnalysis && distributionAnalysis.error ? (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-800">
+                  {distributionAnalysis.error}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3 font-mono text-xs font-semibold text-indigo-950">
+                  {distributionAnalysis.probLabel}
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === 'regression' && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  (x, y) Pairs — one pair per line
+                </label>
+                <textarea
+                  rows={5}
+                  value={regPairsText}
+                  onChange={(e) => setRegPairsText(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-violet-200 p-3 font-mono text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegPairsText('1, 2.1\n2, 3.9\n3, 6.2\n4, 7.8\n5, 10.3\n6, 12.1');
+                      setRegType('linear');
+                    }}
+                    className="rounded border border-violet-200 px-2 py-0.5 text-[11px] text-violet-800 hover:bg-violet-50 cursor-pointer"
+                  >
+                    Linear Sample
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegPairsText('0, 1.2\n1, 2.8\n2, 6.9\n3, 13.5\n4, 22.8\n5, 34.4');
+                      setRegType('quadratic');
+                    }}
+                    className="rounded border border-violet-200 px-2 py-0.5 text-[11px] text-violet-800 hover:bg-violet-50 cursor-pointer"
+                  >
+                    Quadratic Sample
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegPairsText('0, 2.0\n1, 3.3\n2, 5.4\n3, 9.0\n4, 14.8\n5, 24.5');
+                      setRegType('exponential');
+                    }}
+                    className="rounded border border-violet-200 px-2 py-0.5 text-[11px] text-violet-800 hover:bg-violet-50 cursor-pointer"
+                  >
+                    Exponential Sample
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">Regression Model</label>
+                <div className="mt-1 grid grid-cols-3 gap-1 rounded-lg bg-violet-50 p-1">
+                  {(['linear', 'quadratic', 'exponential'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setRegType(m)}
+                      className={`rounded-md py-1.5 text-xs font-semibold capitalize cursor-pointer ${
+                        regType === m ? 'bg-white text-violet-900 shadow-xs' : 'text-slate-600'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {regression.error && (
+                <div className="rounded bg-rose-50 p-2.5 text-xs text-rose-800">
+                  {regression.error}
+                </div>
+              )}
+
+              {regression.result && (
+                <div className="space-y-3">
+                  <div className="rounded-lg border border-violet-200 bg-violet-50/40 p-4 space-y-2">
