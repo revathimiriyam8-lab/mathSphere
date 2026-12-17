@@ -382,3 +382,131 @@ export function GraphingCalculator({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left Equation & Parameter Dock */}
       <div className="lg:col-span-4 space-y-5">
+        <div className="rounded-xl border border-violet-200 bg-white p-5 space-y-4">
+          <div className="flex items-end justify-between gap-2">
+            <div className="flex-1 min-w-0">
+              <label className="block text-xs font-medium text-slate-600">Graph Title</label>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-violet-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-violet-600 focus:outline-none"
+              />
+            </div>
+            {editingId && (
+              <button
+                type="button"
+                onClick={resetToNewGraph}
+                className="rounded-lg border border-violet-200 px-2.5 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-50 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                New Blank
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => addEquation('cartesian')}
+              className="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-900 hover:bg-violet-100 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>y = f(x)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => addEquation('parametric')}
+              className="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-900 hover:bg-violet-100 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Parametric</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => addEquation('polar')}
+              className="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-900 hover:bg-violet-100 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Polar r(θ)</span>
+            </button>
+          </div>
+
+          {/* Equations List */}
+          <div className="space-y-3">
+            {equations.map((eq, idx) => (
+              <div key={eq.id} className="rounded-lg border border-violet-200 p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={eq.color}
+                      onChange={(e) =>
+                        setEquations((prev) =>
+                          prev.map((item) =>
+                            item.id === eq.id ? { ...item, color: e.target.value } : item
+                          )
+                        )
+                      }
+                      className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0"
+                    />
+                    <span className="text-[11px] font-semibold text-slate-600 uppercase">
+                      {eq.type} #{idx + 1}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={eq.lineStyle}
+                      onChange={(e) =>
+                        setEquations((prev) =>
+                          prev.map((item) =>
+                            item.id === eq.id
+                              ? { ...item, lineStyle: e.target.value as GraphEquationItem['lineStyle'] }
+                              : item
+                          )
+                        )
+                      }
+                      className="rounded border border-slate-200 px-1.5 py-0.5 text-[11px]"
+                    >
+                      <option value="solid">Solid</option>
+                      <option value="dash">Dash</option>
+                      <option value="dot">Dot</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEquations((prev) =>
+                          prev.map((item) =>
+                            item.id === eq.id ? { ...item, visible: !item.visible } : item
+                          )
+                        )
+                      }
+                      className="p-1 text-slate-500 hover:text-violet-700 cursor-pointer"
+                    >
+                      {eq.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEquations((prev) => prev.filter((item) => item.id !== eq.id))}
+                      className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-slate-500 shrink-0">
+                    {eq.type === 'cartesian' ? 'y =' : eq.type === 'parametric' ? 'x(t) =' : 'r(θ) ='}
+                  </span>
+                  <input
+                    type="text"
+                    value={eq.expression}
+                    onChange={(e) =>
+                      setEquations((prev) =>
+                        prev.map((item) =>
+                          item.id === eq.id ? { ...item, expression: e.target.value } : item
+                        )
+                      )
+                    }
+                    className="w-full rounded border border-violet-200 px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
