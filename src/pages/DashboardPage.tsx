@@ -644,3 +644,132 @@ export function DashboardPage({
           )}
         </div>
       </div>
+
+      {/* Recent Calculations & Calculation History */}
+      <div className="rounded-xl border border-violet-200 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-violet-100 pb-4">
+          <div>
+            <h2 className="font-display text-base font-semibold text-slate-950">
+              Calculation History ({filteredCalculations.length})
+            </h2>
+            <p className="text-xs text-slate-500">
+              Click any entry to reload it in its mathematical lab, or export your log.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={historyFilter}
+              onChange={(e) => setHistoryFilter(e.target.value as WorkspaceModuleId | 'all')}
+              className="rounded-lg border border-violet-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
+            >
+              <option value="all">All Modules</option>
+              <option value="scientific">Scientific Calculator</option>
+              <option value="equations">Equation Solver</option>
+              <option value="linear-algebra">Linear Algebra</option>
+              <option value="calculus">Calculus Lab</option>
+              <option value="statistics">Statistics Lab</option>
+            </select>
+
+            <button
+              type="button"
+              disabled={filteredCalculations.length === 0}
+              onClick={() => exportCalculationsAsText(filteredCalculations)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-violet-50 disabled:opacity-50 cursor-pointer"
+            >
+              <FileText className="h-3.5 w-3.5 text-violet-700" />
+              <span>Export TXT</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={filteredCalculations.length === 0}
+              onClick={() => exportCalculationsAsPDF(filteredCalculations)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Export PDF</span>
+            </button>
+          </div>
+        </div>
+
+        {filteredCalculations.length === 0 ? (
+          <div className="py-10 text-center text-sm text-slate-500 space-y-3">
+            <p>
+              No calculation records match the current filter. Run expressions in the labs to log history here.
+            </p>
+            {(q || historyFilter !== 'all' || selectedCollectionId !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setHistoryFilter('all');
+                  setSelectedCollectionId('all');
+                }}
+                className="rounded-lg border border-violet-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-violet-800 hover:bg-violet-50 cursor-pointer"
+              >
+                Clear Filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-violet-100 text-slate-500">
+                  <th className="py-2.5 pr-4 font-medium">Title &amp; Module</th>
+                  <th className="py-2.5 pr-4 font-medium">Expression</th>
+                  <th className="py-2.5 pr-4 font-medium">Result</th>
+                  <th className="py-2.5 pr-4 font-medium">Type</th>
+                  <th className="py-2.5 text-right font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-violet-50">
+                {filteredCalculations.slice(0, 25).map((rec) => (
+                  <tr key={rec.id} className="hover:bg-violet-50/30">
+                    <td className="py-3 pr-4">
+                      <div className="font-semibold text-slate-900">{rec.title}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {MODULE_META[rec.module]?.label ?? rec.module} ·{' '}
+                        {new Date(rec.createdAt).toLocaleDateString()}
+                        {rec.collectionId && collectionNameMap.has(rec.collectionId)
+                          ? ` · ${collectionNameMap.get(rec.collectionId)}`
+                          : ''}
+                      </div>
+                    </td>
+                    <td className="py-3 pr-4 font-mono text-slate-700 max-w-xs truncate">
+                      {rec.expression}
+                    </td>
+                    <td className="py-3 pr-4 font-mono font-semibold text-violet-800 tabular-nums">
+                      {rec.result}
+                    </td>
+                    <td className="py-3 pr-4 text-slate-600">
+                      {rec.isExact ? 'Exact' : 'Numerical Approx.'}
+                    </td>
+                    <td className="py-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => onOpenModule(rec.module, { expr: rec.expression })}
+                        className="mr-2 font-semibold text-indigo-600 hover:underline cursor-pointer"
+                      >
+                        Reload
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Delete calculation"
+                        onClick={() => void handleDeleteCalc(rec.id)}
+                        className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 className="inline h-3.5 w-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
