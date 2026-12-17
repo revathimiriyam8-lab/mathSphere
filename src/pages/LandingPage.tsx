@@ -563,3 +563,115 @@ export function LandingPage({ currentUser, onNavigate }: LandingPageProps) {
 
           <div className="lg:col-span-6">
             <div className="overflow-hidden rounded-xl border border-violet-200 bg-white">
+              {fourierImgOk ? (
+                <img
+                  src="/src/assets/images/math_fourier_optics_1797395793182.jpg"
+                  alt="Harmonic interference patterns and vector field technical diagram"
+                  referrerPolicy="no-referrer"
+                  onError={() => setFourierImgOk(false)}
+                  className="h-80 w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-80 items-center justify-center bg-indigo-50 text-indigo-900">
+                  <Compass className="h-10 w-10" />
+                </div>
+              )}
+              <div className="grid grid-cols-2 divide-x divide-violet-100 border-t border-violet-100 bg-violet-50/40 p-5">
+                <div className="pr-4">
+                  <div className="text-xs font-medium text-slate-500">Precision Labeling</div>
+                  <div className="mt-1 text-sm font-semibold text-slate-900">
+                    Exact Symbolic vs. Numerical Tags
+                  </div>
+                </div>
+                <div className="pl-4">
+                  <div className="text-xs font-medium text-slate-500">Zero Cloud Dependency</div>
+                  <div className="mt-1 text-sm font-semibold text-slate-900">
+                    Offline-Ready IndexedDB Storage
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ Section */}
+      <section id="faq" className="border-t border-violet-100 bg-violet-50/40 py-20">
+        <div className="mx-auto max-w-4xl px-6">
+          <div className="text-center">
+            <p className="text-sm font-medium text-violet-700">Frequently Asked Questions</p>
+            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-950">
+              How MathSphere works
+            </h2>
+          </div>
+
+          <div className="mt-10 divide-y divide-violet-200 rounded-xl border border-violet-200 bg-white">
+            {FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.q}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left cursor-pointer"
+                  >
+                    <span className="font-display text-base font-semibold text-slate-950">
+                      {item.q}
+                    </span>
+                    <ChevronDown
+                      className={`h-5 w-5 shrink-0 text-violet-700 transition-transform ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-6 pb-5 text-sm leading-relaxed text-slate-600">
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-violet-200 bg-white py-12">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-6 md:flex-row md:items-center">
+          <div>
+            <div className="font-display text-lg font-bold text-indigo-950">MathSphere</div>
+            <p className="mt-1 text-xs text-slate-500">
+              Mathematical Exploration Lab · Local browser computation via Math.js, Plotly.js, KaTeX &amp; IndexedDB.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-6 text-sm text-slate-600">
+            <a href="#tools" className="hover:text-violet-700">
+              Tools
+            </a>
+            <a href="#learning" className="hover:text-violet-700">
+              Learning
+            </a>
+            <a href="#faq" className="hover:text-violet-700">
+              FAQ
+            </a>
+            <button
+              type="button"
+              onClick={() => onNavigate('login')}
+              className="hover:text-violet-700 cursor-pointer"
+            >
+              Log In
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('register')}
+              className="font-semibold text-violet-700 hover:text-indigo-800 cursor-pointer"
+            >
+              Get Started
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
