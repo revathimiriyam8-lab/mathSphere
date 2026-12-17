@@ -230,3 +230,119 @@ export function StatisticsLab({ collections, onSaveCalculation }: StatisticsLabP
             x: parsedNumbers,
             type: 'histogram',
             nbinsx: bins,
+            name: 'Frequency',
+            marker: { color: '#6D28D9', line: { color: '#FFFFFF', width: 1 } },
+          },
+        ],
+        layout: {
+          xaxis: { title: { text: 'Value' }, gridcolor: '#EDE9FE' },
+          yaxis: { title: { text: 'Count' }, gridcolor: '#EDE9FE' },
+          bargap: 0.05,
+        },
+      };
+    }
+    if (tab === 'distributions') {
+      return { data: distributionAnalysis.data, layout: distributionAnalysis.layout };
+    }
+    // Regression
+    const traces: Data[] = [
+      {
+        x: parsedXY.xs,
+        y: parsedXY.ys,
+        type: 'scatter',
+        mode: 'markers',
+        name: 'Observed (x, y)',
+        marker: { color: '#4F46E5', size: 9 },
+      },
+    ];
+    if (regression.result && parsedXY.xs.length > 0) {
+      const minX = Math.min(...parsedXY.xs);
+      const maxX = Math.max(...parsedXY.xs);
+      const fitX: number[] = [];
+      const fitY: number[] = [];
+      for (let i = 0; i <= 100; i++) {
+        const x = minX + ((maxX - minX) * i) / 100;
+        fitX.push(x);
+        fitY.push(regression.result.predict(x));
+      }
+      traces.push({
+        x: fitX,
+        y: fitY,
+        type: 'scatter',
+        mode: 'lines',
+        name: `${regType} fit`,
+        line: { color: '#6D28D9', width: 2.5 },
+      });
+    }
+    return {
+      data: traces,
+      layout: {
+        xaxis: { title: { text: 'x' }, gridcolor: '#EDE9FE' },
+        yaxis: { title: { text: 'y' }, gridcolor: '#EDE9FE' },
+        legend: { orientation: 'h', y: 1.12 },
+      },
+    };
+  }, [tab, parsedNumbers, bins, distributionAnalysis, parsedXY, regression, regType]);
+
+  const canSave =
+    tab === 'descriptive'
+      ? Boolean(descriptive.stats)
+      : tab === 'distributions'
+      ? !('error' in distributionAnalysis && distributionAnalysis.error)
+      : Boolean(regression.result);
+
+  const chartEmptyOrError =
+    tab === 'descriptive'
+      ? descriptive.error
+      : tab === 'distributions'
+      ? ('error' in distributionAnalysis ? distributionAnalysis.error : null)
+      : regression.error;
+
+  const handleSave = async () => {
+    if (!canSave) return;
+    if (tab === 'descriptive' && descriptive.stats) {
+      await onSaveCalculation({
+        module: 'statistics',
+        title: `Descriptive Statistics (n=${descriptive.stats.count})`,
+        expression: rawData.slice(0, 80),
+        result: `Mean=${formatNumber(descriptive.stats.mean, 5)}, Median=${formatNumber(
+          descriptive.stats.median,
+          5
+        )}, s=${formatNumber(descriptive.stats.sampleStdDev, 5)}`,
+        isExact: false,
+        collectionId: collectionId || undefined,
+      });
+    } else if (tab === 'distributions' && !('error' in distributionAnalysis && distributionAnalysis.error)) {
+      await onSaveCalculation({
+        module: 'statistics',
+        title: `Probability Distribution (${distType})`,
+        expression: `${distType} distribution parameters`,
+        result: distributionAnalysis.probLabel,
+        isExact: false,
+        collectionId: collectionId || undefined,
+      });
+    } else if (tab === 'regression' && regression.result) {
+      await onSaveCalculation({
+        module: 'statistics',
+        title: `${regType} Regression`,
+        expression: `${parsedXY.xs.length} data points`,
+        latex: regression.result.equationLatex,
+        result: `R² = ${formatNumber(regression.result.rSquared, 5)}`,
+        isExact: false,
+        collectionId: collectionId || undefined,
+      });
+    } else {
+      return;
+    }
+    setSaveNotice('Statistics analysis saved to IndexedDB.');
+    setTimeout(() => setSaveNotice(null), 2400);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-violet-200 bg-white p-5">
+        <div>
+          <h2 className="font-display text-lg font-bold text-slate-950">Statistics Lab</h2>
+          <p className="text-xs text-slate-500">
+            Descriptive statistics, histograms, probability distributions, and least-squares regression.
+          </p>
