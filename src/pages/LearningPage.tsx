@@ -663,3 +663,135 @@ export function LearningPage({
               <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
                 {noteError}
               </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700">Title</label>
+              <input
+                type="text"
+                value={noteTitle}
+                onChange={(e) => {
+                  setNoteTitle(e.target.value);
+                  if (noteError) setNoteError(null);
+                }}
+                placeholder="e.g., Integration by Parts Identity"
+                className="mt-1 w-full rounded-lg border border-violet-200 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Optional KaTeX Formula
+              </label>
+              <input
+                type="text"
+                value={noteLatex}
+                onChange={(e) => setNoteLatex(e.target.value)}
+                placeholder="\int u\,dv = uv - \int v\,du"
+                className="mt-1 w-full rounded-lg border border-violet-200 px-3 py-2 font-mono text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+              />
+              {noteLatex.trim() && (
+                <div className="mt-2 rounded-md bg-violet-50/50 p-2 text-xs">
+                  <MathLatex math={noteLatex} />
+                </div>
+              )}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Collection (optional)
+              </label>
+              <select
+                value={noteCollectionId}
+                onChange={(e) => setNoteCollectionId(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-violet-200 bg-white px-3 py-2 text-xs text-slate-800"
+              >
+                <option value="">Unassigned</option>
+                {collections.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">Notes</label>
+              <textarea
+                rows={4}
+                value={noteContent}
+                onChange={(e) => {
+                  setNoteContent(e.target.value);
+                  if (noteError) setNoteError(null);
+                }}
+                placeholder="Write derivations, intuition, or reminders..."
+                className="mt-1 w-full rounded-lg border border-violet-200 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              disabled={savingNote}
+              onClick={() => void handleSaveNote()}
+              className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+            >
+              {savingNote
+                ? 'Saving Note...'
+                : editingNoteId
+                ? 'Update Note in IndexedDB'
+                : 'Save Note to IndexedDB'}
+            </button>
+          </div>
+
+          <div className="lg:col-span-7 space-y-4">
+            {notes.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-violet-200 bg-white p-10 text-center text-sm text-slate-500">
+                No saved notes yet. Create your first mathematical note on the left.
+              </div>
+            ) : (
+              notes.map((n) => (
+                <div key={n.id} className="rounded-xl border border-violet-200 bg-white p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-display text-base font-semibold text-slate-950">
+                        {n.title}
+                      </h3>
+                      <div className="text-[11px] text-slate-500">
+                        Updated {new Date(n.updatedAt).toLocaleString()}
+                        {n.collectionId && collectionMap.has(n.collectionId)
+                          ? ` · ${collectionMap.get(n.collectionId)}`
+                          : ''}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label="Edit note"
+                        onClick={() => startEditNote(n)}
+                        className="rounded p-1.5 text-slate-400 hover:bg-violet-50 hover:text-violet-700 cursor-pointer"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Delete note"
+                        onClick={() => void handleDeleteNote(n.id)}
+                        className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                  {n.latexFormula && (
+                    <div className="mt-3 overflow-x-auto rounded-lg bg-violet-50/50 p-3 text-sm">
+                      <MathLatex math={n.latexFormula} displayMode />
+                    </div>
+                  )}
+                  <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+                    {n.content}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
