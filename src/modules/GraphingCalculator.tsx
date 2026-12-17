@@ -510,3 +510,131 @@ export function GraphingCalculator({
                       )
                     }
                     className="w-full rounded border border-violet-200 px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+                  />
+                </div>
+
+                {eq.type === 'parametric' && (
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-semibold text-slate-500 shrink-0">
+                      y(t) =
+                    </span>
+                    <input
+                      type="text"
+                      value={eq.expressionY || ''}
+                      onChange={(e) =>
+                        setEquations((prev) =>
+                          prev.map((item) =>
+                            item.id === eq.id ? { ...item, expressionY: e.target.value } : item
+                          )
+                        )
+                      }
+                      className="w-full rounded border border-violet-200 px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-violet-600 focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                {(eq.type === 'parametric' || eq.type === 'polar') && (
+                  <div className="grid grid-cols-2 gap-2 pt-0.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-[11px] text-slate-500 shrink-0">
+                        {eq.type === 'polar' ? 'θ min' : 't min'}
+                      </span>
+                      <input
+                        type="number"
+                        step="0.5"
+                        value={eq.tMin ?? 0}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          setEquations((prev) =>
+                            prev.map((item) =>
+                              item.id === eq.id ? { ...item, tMin: Number.isFinite(v) ? v : 0 } : item
+                            )
+                          );
+                        }}
+                        className="w-full rounded border border-violet-200 px-2 py-1 font-mono text-[11px]"
+                      />
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-[11px] text-slate-500 shrink-0">
+                        {eq.type === 'polar' ? 'θ max' : 't max'}
+                      </span>
+                      <input
+                        type="number"
+                        step="0.5"
+                        value={eq.tMax ?? 6.283}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          setEquations((prev) =>
+                            prev.map((item) =>
+                              item.id === eq.id
+                                ? { ...item, tMax: Number.isFinite(v) ? v : 6.283 }
+                                : item
+                            )
+                          );
+                        }}
+                        className="w-full rounded border border-violet-200 px-2 py-1 font-mono text-[11px]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="overflow-x-auto text-xs text-slate-500">
+                  {eq.type === 'parametric' ? (
+                    <MathLatex
+                      math={`(${expressionToLatex(eq.expression)},\\; ${expressionToLatex(
+                        eq.expressionY || ''
+                      )})`}
+                    />
+                  ) : (
+                    <MathLatex math={expressionToLatex(eq.expression)} />
+                  )}
+                </div>
+
+                {errors[eq.id] && (
+                  <div className="text-[11px] font-medium text-rose-700">{errors[eq.id]}</div>
+                )}
+              </div>
+            ))}
+
+            {equations.length === 0 && (
+              <div className="rounded-lg border border-dashed border-violet-200 py-5 text-center text-xs text-slate-500">
+                No equations added. Use the buttons above to add a Cartesian, parametric, or polar curve.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Dynamic Parameter Sliders */}
+        <div className="rounded-xl border border-violet-200 bg-white p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-sm font-semibold text-slate-950">
+              Parameter Sliders
+            </h3>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                placeholder="var"
+                value={newParamName}
+                onChange={(e) => setNewParamName(e.target.value)}
+                className="w-14 rounded border border-violet-200 px-2 py-1 font-mono text-xs"
+              />
+              <button
+                type="button"
+                onClick={addParameter}
+                className="rounded bg-violet-100 px-2 py-1 text-xs font-semibold text-violet-900 hover:bg-violet-200 cursor-pointer"
+              >
+                Add
+              </button>
+            </div>
+          </div>
+
+          {parameters.length === 0 ? (
+            <p className="text-xs text-slate-500">
+              Add a parameter variable (e.g., <span className="font-mono">k</span>) to control curves dynamically.
+            </p>
+          ) : (
+            parameters.map((p) => (
+              <div key={p.name} className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    <button
