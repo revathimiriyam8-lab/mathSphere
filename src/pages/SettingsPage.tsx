@@ -235,3 +235,121 @@ export function SettingsPage({
         <form
           onSubmit={handleSaveProfile}
           className="rounded-xl border border-violet-200 bg-white p-6 space-y-4"
+        >
+          <div className="flex items-center gap-2">
+            <UserCheck className="h-4 w-4 text-violet-700" />
+            <h2 className="font-display text-base font-semibold text-slate-950">
+              Profile &amp; Lab Defaults
+            </h2>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Email (Local ID)</label>
+            <input
+              type="text"
+              disabled
+              value={user.email}
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Display Name</label>
+            <input
+              type="text"
+              required
+              minLength={2}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-violet-200 px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700">Academic Level</label>
+              <select
+                value={academicLevel}
+                onChange={(e) => setAcademicLevel(e.target.value as LocalUser['academicLevel'])}
+                className="mt-1 w-full rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm text-slate-900"
+              >
+                <option value="High School">High School</option>
+                <option value="Undergraduate">Undergraduate</option>
+                <option value="Graduate">Graduate</option>
+                <option value="Educator">Educator</option>
+                <option value="Researcher">Researcher</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700">Default Angle Mode</label>
+              <select
+                value={angleMode}
+                onChange={(e) => setAngleMode(e.target.value as AngleMode)}
+                className="mt-1 w-full rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm text-slate-900"
+              >
+                <option value="RAD">Radians (RAD)</option>
+                <option value="DEG">Degrees (DEG)</option>
+                <option value="GRAD">Gradians (GRAD)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Local Session Expiry</label>
+            <select
+              value={sessionTimeoutMinutes}
+              onChange={(e) => setSessionTimeoutMinutes(Number(e.target.value))}
+              className="mt-1 w-full rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm text-slate-900"
+            >
+              <option value={15}>15 minutes</option>
+              <option value={60}>1 hour</option>
+              <option value={480}>8 hours (Standard)</option>
+              <option value={1440}>24 hours</option>
+              <option value={10080}>7 days</option>
+            </select>
+          </div>
+
+          <div>
+            <div className="flex justify-between text-xs font-medium text-slate-700">
+              <span>Significant Digits Precision</span>
+              <span className="font-mono font-semibold text-violet-700 tabular-nums">{precision}</span>
+            </div>
+            <input
+              type="range"
+              min={4}
+              max={12}
+              step={1}
+              value={precision}
+              onChange={(e) => setPrecision(Number(e.target.value))}
+              className="mt-2 w-full accent-violet-700"
+            />
+          </div>
+
+          <label className="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showGrid}
+              onChange={(e) => setShowGrid(e.target.checked)}
+              className="h-4 w-4 rounded accent-violet-700"
+            />
+            <span>Show coordinate grids by default in graphing labs</span>
+          </label>
+
+          <button
+            type="submit"
+            disabled={savingProfile}
+            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+          >
+            {savingProfile ? 'Saving Preferences...' : 'Save Preferences'}
+          </button>
+        </form>
+
+        {/* Password & Local Data Backup / Restore */}
+        <div className="space-y-6">
+          <form
+            onSubmit={handleChangePassword}
+            className="rounded-xl border border-violet-200 bg-white p-6 space-y-4"
+          >
+            <div className="flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-violet-700" />
