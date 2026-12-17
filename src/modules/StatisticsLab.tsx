@@ -693,3 +693,118 @@ export function StatisticsLab({ collections, onSaveCalculation }: StatisticsLabP
               {regression.result && (
                 <div className="space-y-3">
                   <div className="rounded-lg border border-violet-200 bg-violet-50/40 p-4 space-y-2">
+                    <div className="overflow-x-auto text-sm text-indigo-950">
+                      <MathLatex math={regression.result.equationLatex} />
+                    </div>
+                    <div className="font-mono text-xs font-bold text-violet-800 tabular-nums">
+                      Coefficient of Determination R² = {formatNumber(regression.result.rSquared, 5)}
+                    </div>
+                  </div>
+
+                  <div className="max-h-40 overflow-y-auto rounded-lg border border-violet-100">
+                    <table className="w-full text-left font-mono text-[11px]">
+                      <thead className="bg-violet-50/60 text-slate-600">
+                        <tr>
+                          <th className="px-2.5 py-1.5">x</th>
+                          <th className="px-2.5 py-1.5">y</th>
+                          <th className="px-2.5 py-1.5">ŷ</th>
+                          <th className="px-2.5 py-1.5 text-right">Residual</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-violet-50 text-slate-700">
+                        {regression.result.residuals.map((row, idx) => (
+                          <tr key={idx}>
+                            <td className="px-2.5 py-1">{formatNumber(row.x, 4)}</td>
+                            <td className="px-2.5 py-1">{formatNumber(row.y, 4)}</td>
+                            <td className="px-2.5 py-1 text-indigo-800">{formatNumber(row.yHat, 4)}</td>
+                            <td className="px-2.5 py-1 text-right">{formatNumber(row.residual, 4)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Save Bar */}
+          <div className="flex items-center justify-between gap-2 border-t border-violet-100 pt-3">
+            <select
+              value={collectionId}
+              onChange={(e) => setCollectionId(e.target.value)}
+              className="rounded-md border border-violet-200 bg-white px-2 py-1.5 text-xs"
+            >
+              <option value="">No collection</option>
+              {collections.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!canSave}
+              onClick={() => void handleSave()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-45 cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>Save Result</span>
+            </button>
+          </div>
+          {saveNotice && (
+            <div className="text-xs font-medium text-emerald-700">{saveNotice}</div>
+          )}
+        </div>
+
+        {/* Visualization */}
+        <div className="lg:col-span-7 rounded-xl border border-violet-200 bg-white p-5 flex flex-col">
+          <div className="flex items-center justify-between border-b border-violet-100 pb-3 mb-3">
+            <h3 className="font-display text-sm font-semibold text-slate-950">
+              {tab === 'descriptive'
+                ? 'Frequency Histogram'
+                : tab === 'distributions'
+                ? 'Probability Density / Mass Function'
+                : 'Scatter Plot & Fitted Curve'}
+            </h3>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={Boolean(chartEmptyOrError)}
+                onClick={() => void chartRef.current?.exportImage('png', `statistics-${tab}`)}
+                className="inline-flex items-center gap-1 rounded border border-violet-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-violet-50 disabled:opacity-40 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 text-violet-700" />
+                <span>PNG</span>
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(chartEmptyOrError)}
+                onClick={() => void chartRef.current?.exportImage('svg', `statistics-${tab}`)}
+                className="inline-flex items-center gap-1 rounded border border-violet-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-violet-50 disabled:opacity-40 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 text-violet-700" />
+                <span>SVG</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-[420px]">
+            {chartEmptyOrError ? (
+              <div className="flex h-full min-h-[420px] items-center justify-center rounded-lg border border-dashed border-rose-200 bg-rose-50/40 p-6 text-center text-xs font-medium text-rose-800">
+                {chartEmptyOrError}
+              </div>
+            ) : (
+              <PlotlyChart
+                ref={chartRef}
+                data={chartSpec.data}
+                layout={chartSpec.layout}
+                className="h-full w-full min-h-[420px]"
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
