@@ -119,3 +119,123 @@ export default function App() {
         const restored = await authService.restoreSession();
         if (!mounted) return;
         if (restored.status === 'valid') {
+          setCurrentUser(restored.user);
+          setCurrentSession(restored.session);
+          await loadUserData(restored.user.id);
+          if (AUTH_ROUTES.includes(initial.route)) {
+            setRoute('dashboard');
+            window.location.hash = '#/dashboard';
+          }
+        } else {
+          if (restored.status === 'expired') {
+            setPendingRoute(
+              PROTECTED_ROUTES.includes(initial.route) ? initial.route : 'dashboard'
+            );
+            if (initial.route === 'workspace') setPendingModule(initial.module);
+            setRedirectNotice('Your previous local session expired. Please sign in again.');
+            setRoute('login');
+            window.location.hash = '#/login';
+          } else if (PROTECTED_ROUTES.includes(initial.route)) {
+            setPendingRoute(initial.route);
+            if (initial.route === 'workspace') setPendingModule(initial.module);
+            setRedirectNotice('Sign in or use the demo student account to access the mathematical workspace.');
+            setRoute('login');
+            window.location.hash = '#/login';
+          }
+        }
+      } finally {
+        if (mounted) setAuthLoading(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [loadUserData, initial.route, initial.module]);
+
+  // Continuous session expiry watcher (periodic + window focus/visibility)
+  useEffect(() => {
+    if (!currentSession) return;
+    const checkExpiry = () => {
+      const exp = new Date(currentSession.expiresAt).getTime();
+      if (Number.isFinite(exp) && Date.now() >= exp) {
+        void expireCurrentSession();
+      }
+    };
+    const interval = window.setInterval(checkExpiry, 15_000);
+    window.addEventListener('focus', checkExpiry);
+    document.addEventListener('visibilitychange', checkExpiry);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', checkExpiry);
+      document.removeEventListener('visibilitychange', checkExpiry);
+    };
+  }, [currentSession, expireCurrentSession]);
+
+  const navigate = useCallback(
+    (target: AppRoute, mod?: WorkspaceModuleId) => {
+      // Check active session expiry before protected navigation
+      if (currentSession) {
+        const exp = new Date(currentSession.expiresAt).getTime();
+        if (Number.isFinite(exp) && Date.now() >= exp) {
+          if (PROTECTED_ROUTES.includes(target)) {
+            setPendingRoute(target);
+            if (mod) setPendingModule(mod);
+          }
+          void expireCurrentSession();
+          return;
+        }
+      }
+
+      if (PROTECTED_ROUTES.includes(target) && !currentUser) {
+        setPendingRoute(target);
+        if (mod) setPendingModule(mod);
+        setRedirectNotice('Please sign in to access the MathSphere workspace.');
+        setRoute('login');
+        window.location.hash = '#/login';
+        return;
+      }
+
+      if (AUTH_ROUTES.includes(target) && currentUser) {
+        setRedirectNotice(undefined);
+        setRoute('dashboard');
+        window.location.hash = '#/dashboard';
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        return;
+      }
+
+      setRedirectNotice(undefined);
+      setRoute(target);
+      if (mod) setActiveModule(mod);
+
+      if (target === 'landing') window.location.hash = '#/';
+      else if (target === 'workspace') {
+        window.location.hash = `#/workspace/${mod || activeModule}`;
+      } else {
+        window.location.hash = `#/${target}`;
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    [currentUser, currentSession, activeModule, expireCurrentSession]
+  );
+
+  // Sync browser back/forward hash changes & enforce protected + auth routes
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHashRoute();
+      if (PROTECTED_ROUTES.includes(parsed.route) && !currentUser) {
+        setPendingRoute(parsed.route);
+        if (parsed.route === 'workspace') setPendingModule(parsed.module);
+        setRedirectNotice('Sign in required for workspace routes.');
+        setRoute('login');
+        window.location.hash = '#/login';
+        return;
+      }
+      if (AUTH_ROUTES.includes(parsed.route) && currentUser) {
+        setRoute('dashboard');
+        window.location.hash = '#/dashboard';
+        return;
+      }
+      setRoute(parsed.route);
+      if (parsed.route === 'workspace') setActiveModule(parsed.module);
+    };
+    window.addEventListener('hashchange', onHashChange);
