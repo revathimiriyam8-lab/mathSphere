@@ -126,3 +126,130 @@ export function AuthPages({ mode, redirectNotice, onNavigate, onAuthenticated }:
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g., Emmy Noether"
+                    className="mt-1 w-full rounded-lg border border-violet-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Academic Level</label>
+                  <select
+                    value={academicLevel}
+                    onChange={(e) => setAcademicLevel(e.target.value as LocalUser['academicLevel'])}
+                    className="mt-1 w-full rounded-lg border border-violet-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+                  >
+                    <option value="High School">High School</option>
+                    <option value="Undergraduate">Undergraduate</option>
+                    <option value="Graduate">Graduate</option>
+                    <option value="Educator">Educator</option>
+                    <option value="Researcher">Researcher</option>
+                  </select>
+                </div>
+              </>
+            )}
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700">Email Address</label>
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@university.edu"
+                className="mt-1 w-full rounded-lg border border-violet-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700">Password</label>
+              <div className="relative mt-1">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Minimum 6 characters"
+                  className="w-full rounded-lg border border-violet-200 px-3.5 py-2.5 pr-10 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-violet-700 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            {mode === 'register' && (
+              <div>
+                <label className="block text-xs font-medium text-slate-700">Confirm Password</label>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password"
+                  className="mt-1 w-full rounded-lg border border-violet-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-violet-600 focus:outline-none"
+                />
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              {mode === 'login' ? <Lock className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+              <span>{loading ? 'Processing...' : mode === 'login' ? 'Sign In' : 'Create Account'}</span>
+            </button>
+          </form>
+
+          <div className="mt-5 border-t border-violet-100 pt-5">
+            <button
+              type="button"
+              onClick={handleDemoLogin}
+              disabled={loading}
+              className="w-full rounded-lg border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-semibold text-violet-800 hover:bg-violet-100 disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              Use Demo Student Account (Ada Lovelace)
+            </button>
+            <p className="mt-2 text-center font-mono text-[11px] text-slate-500">
+              Demo credentials: demo@mathsphere.edu · mathsphere2026
+            </p>
+          </div>
+
+          <div className="mt-6 text-center text-sm text-slate-600">
+            {mode === 'login' ? (
+              <>
+                New to MathSphere?{' '}
+                <button
+                  type="button"
+                  onClick={() => onNavigate('register')}
+                  className="font-semibold text-violet-700 hover:underline cursor-pointer"
+                >
+                  Create local account
+                </button>
+              </>
+            ) : (
+              <>
+                Already have a local account?{' '}
+                <button
+                  type="button"
+                  onClick={() => onNavigate('login')}
+                  className="font-semibold text-violet-700 hover:underline cursor-pointer"
+                >
+                  Sign in
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
